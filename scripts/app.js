@@ -43,7 +43,7 @@ function inspect(){
  const px=pad.offsetLeft+x*pad.offsetWidth,py=pad.offsetTop+y*pad.offsetHeight
  stage.style.setProperty('--pos',px+'px');stage.style.setProperty('--py',py+'px')
  value=Math.round(12+82*Math.exp(-((px/stage.clientWidth-.5-.065*Math.sin(py/stage.clientHeight*7))**2*65+(py/stage.clientHeight-.45)**2*12)))
- read.textContent='Сжатие '+value+' / 100 · '+(last===null?'Ведите линзу по бетону':value===last?'Сдвиньте линзу для сравнения.':(value>last?'Сильнее':'Слабее')+' на '+Math.abs(value-last))
+ read.textContent='Сжатие: '+value+' / 100. '+(last===null?'Ведите линзу по бетону.':value===last?'Сдвиньте линзу для сравнения.':(value>last?'Сильнее':'Слабее')+' на '+Math.abs(value-last))
 }
 sample.onclick=()=>{last=value;inspect();sample.textContent='Обновить отклик'}
 pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);pad.onpointermove(e)}

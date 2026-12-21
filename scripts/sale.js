@@ -73,7 +73,7 @@ $('#rows').onclick=e=>{
 }
 $('#placeOrder').onclick=()=>{
  if(!count())return
- $('#summary').innerHTML=Object.keys(kits).filter(k=>counts[k]).map(k=>'<p>'+kits[k].name+' × '+counts[k]+' · '+money(counts[k]*kits[k].price)+'</p>').join('')+'<strong>Итого '+money(price())+'</strong>'
+ $('#summary').innerHTML=Object.keys(kits).filter(k=>counts[k]).map(k=>'<p>'+kits[k].name+' × '+counts[k]+': '+money(counts[k]*kits[k].price)+'</p>').join('')+'<strong>Итого '+money(price())+'</strong>'
  counts={base:0,field:0};save()
  history.replaceState(null,'','order.html#receipt');render()
 }

@@ -28,7 +28,7 @@ function concreteSurvey(box,ctx,reduced,leave,result){
   if(found.length===3){
    done=true
    const sorted=found.map(i=>stops[i]).sort((a,b)=>b[3]-a[3])
-   result(sorted.map(p=>p[4]+' · '+p[2]+' см — '+p[3]+'/100').join('<br>'))
+   result(sorted.map(p=>p[4]+': '+p[2]+' см — '+p[3]+'/100').join('<br>'))
   }
  }
  function down(e){
@@ -118,8 +118,8 @@ function concreteSurvey(box,ctx,reduced,leave,result){
    c.restore()
    const recent=echo&&ms-echo<1400
    function write(sel,val){const node=el(sel);if(node.textContent.replaceAll('\u00a0',' ')!==val)node.textContent=val}
-   write('output',Math.round(Z)+' см · Сигнал '+signal+'% · '+found.length+'/3')
-   write('.controls p',recent?'Замер сохранён · '+stops[found.at(-1)][3]+' из 100':active>=0?'Сжатие в прицеле. Сохраните замер.':Math.abs(z-Z)>2?(z>Z?'Идите глубже':'Вернитесь назад')+' до усиления сигнала.':'Ведите прицел по стрелке мышью или пальцем.')
+   write('output','Глубина: '+Math.round(Z)+' см. Сигнал: '+signal+'%. Замеры: '+found.length+'/3.')
+   write('.controls p',recent?'Замер сохранён: '+stops[found.at(-1)][3]+' из 100.':active>=0?'Сжатие в прицеле. Сохраните замер.':Math.abs(z-Z)>2?(z>Z?'Идите глубже':'Вернитесь назад')+' до усиления сигнала.':'Ведите прицел по стрелке мышью или пальцем.')
    el('.measure').hidden=active<0
   }
   c.restore()

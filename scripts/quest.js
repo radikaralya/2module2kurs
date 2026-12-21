@@ -12,7 +12,7 @@ const button=(id,label)=>'<button data-cmd="'+id+'">'+label+'</button>'
 function choose(i){
  role=i
  $('#begin').textContent='Приложить линзу'
- $('.routes small').textContent='Один обмен · 60 секунд · Без камеры'
+ $('.routes small').textContent='Обмен длится 60 секунд. Камера не нужна.'
  $('.routes p').textContent=route().task
  document.querySelectorAll('.roles button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.role===i))
 }
@@ -184,7 +184,7 @@ function draw(ms){
   if(aligned){position=position.map((v,i)=>v+(target[i]-v)*charge*.32);place()}
   dock.dataset.land=(charge*.78).toFixed(2)
   $('.reticle').style.setProperty('--charge',charge*360+'deg')
-  const hint=aligned?'Контакт '+Math.round(charge*100)+' % · Держите линзу в кольце':drag!==null?'Совместите центр линзы с крестом.':'Перетащите линзу в кольцо и задержите на секунду.'
+  const hint=aligned?'Контакт '+Math.round(charge*100)+'%. Держите линзу в кольце.':drag!==null?'Совместите центр линзы с крестом.':'Перетащите линзу в кольцо и задержите на секунду.'
   const line=$('.controls p')
   if(line.textContent.replaceAll('\u00a0',' ')!==hint)line.textContent=hint
   if(charge===1){enter('live');return}
