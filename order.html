@@ -1,0 +1,55 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Заказ · Параллакс</title><link rel="stylesheet" href="style.css?v=15"><link rel="stylesheet" href="print.css"><link rel="stylesheet" href="film.css"><link rel="stylesheet" href="shift.css?v=15"><link rel="stylesheet" href="grid.css?v=15">
+<link rel="stylesheet" href="sale.css?v=15"><body><script src="lenis.js"></script><script defer src="motion.js?v=15"></script><script defer src="sale.js?v=15"></script><header><a href="index.html#home" class="logo">ПАРАЛЛАКС</a><nav><a href="index.html#scan">Сканер</a><a href="index.html#device">Прибор</a><a href="index.html#nerve">Зрительный нерв</a><a href="index.html#terms">Симуляция</a><a href="guide.html">Инструкция</a></nav><a class="order" href="order.html">Купить линзу</a><button id="menu" aria-expanded="false">Меню</button></header>
+<main class="shop" id="catalog">
+ <div class="product" data-view="lens">
+  <h1>Параллакс</h1>
+  <div class="scope" aria-hidden="true"></div>
+  <div id="optics"><div class="fallback"></div></div>
+  <img class="original" src="lens.png" alt="Линза Параллакс под стеклянным куполом">
+  <div id="plate"></div>
+  <div class="views" aria-label="Ракурсы линзы">
+   <button id="rotate" aria-pressed="false">Вращать в 3D</button>
+   <button data-view="scale" aria-pressed="false">Размер</button>
+   <button data-view="case" aria-pressed="false">Футляр</button>
+  </div>
+ </div>
+ <div class="checkout">
+  <form id="selection">
+   <small id="source">Линза обмена зрением</small>
+   <h2>Комплект</h2>
+   <p id="promise"></p>
+   <fieldset>
+    <legend>Выберите комплект</legend>
+    <label><input type="radio" name="kit" value="base" checked>Базовый<span>14 900 ₽</span><em>Для ровного бетона</em></label>
+    <label><input type="radio" name="kit" value="field">Полевой<span>18 900 ₽</span><em>Для бетона и каменной кладки</em></label>
+   </fieldset>
+   <div id="includes" aria-live="polite"></div>
+   <button class="buy" type="submit">В корзину <b id="price"></b></button>
+   <button type="button" class="viewbag" hidden></button>
+  </form>
+  <div class="specs">
+   <details><summary>Размер и переноска</summary><p>Размах опор — 120 мм. Перед переноской уложите линзу в выемку футляра куполом вверх. Дугу снимать не нужно.</p></details>
+   <details><summary>Сколько раз можно подключиться?</summary><p>Каждый обмен длится до минуты. Снимите линзу и приложите её к другому участку. Оба комплекта рассчитаны на многократное использование.</p></details>
+   <details><summary>Зачем нужна запасная мембрана?</summary><p>Мембрана прилегает к поверхности. Смахните пыль с опор мягкой кистью. Если мембрана повредилась на грубом камне, замените её на запасную из полевого комплекта.</p></details>
+   <a href="guide.html">Инструкция ↗</a>
+  </div>
+ </div>
+</main>
+<main id="bag" hidden tabindex="-1">
+ <div class="bagtop"><h1>Корзина</h1><a id="more" href="order.html">Выбрать комплект ↗</a></div>
+ <div id="rows"></div>
+ <div id="bill">
+  <div class="priceLine">Итого <output id="sum" aria-live="polite"></output></div>
+  <button class="buy" id="placeOrder">Оформить заказ <b>↗</b></button>
+  <small>Учебный заказ без оплаты и доставки</small>
+ </div>
+</main>
+<main id="receipt" hidden tabindex="-1">
+ <img src="lens.png" class="original" alt="Линза Параллакс">
+ <div><small>Параллакс / Учебный заказ</small><h1>Заказ оформлен</h1>
+ <div id="summary"></div>
+ <p>Это симуляция покупки. Оплаты и доставки нет.</p>
+ <a class="buy" href="guide.html">Как пользоваться линзой <b>↗</b></a><a href="index.html">На главную</a></div>
+</main>
+<footer><a href="order.html">Купить линзу</a><a href="guide.html">Инструкция</a>Параллакс / 2026 <span>Анастасия Сим</span></footer>
+</body></html>

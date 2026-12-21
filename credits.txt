@@ -1,0 +1,36 @@
+# У стен есть глаза
+Учебный проект Анастасии Сим, 2026. Дизайн-фикция.
+
+0.jpg — рука с линзой, создана в OpenAI ImageGen. Модель и волокна построены в Three.js.
+Фотографии Unsplash
+photo1.jpg — Declan Sun https://unsplash.com/photos/concrete-architecture-inside-a-brutalist-structure-7WQlCMzGGI8
+photo2.jpg — Hunter Scott https://unsplash.com/photos/an-abandoned-dimly-lit-tunnel-corridor-2NkJTRYZ1wM
+photo3.jpg — Annie Spratt https://unsplash.com/photos/gothic-cathedral-ceiling-with-stone-vaulting-6jjvEMcXprg
+photo4.jpg — Giorgos Giannatos https://unsplash.com/photos/a-textured-grey-concrete-surface-with-visible-cracks-eBSdDgWwS5M
+Lenis 1.3.11 — https://github.com/darkroomengineering/lenis
+
+Шрифты SIL OFL
+https://github.com/google/fonts/tree/main/ofl/oswald
+https://github.com/google/fonts/tree/main/ofl/golostext
+https://github.com/google/fonts/tree/main/ofl/ibmplexmono
+
+Three.js r160 — https://threejs.org/
+GSAP и ScrollTrigger 3.13 — https://gsap.com/
+
+Ориентиры по брифу
+https://atlasmotion.com/
+https://activetheory.net/work
+https://auge-xp.com/works
+https://jjettas.com/off-field
+https://aino.agency/
+https://www.kvs.services/work/chaptr
+https://www.igloo.inc/
+Движение интерпретировано по описанию автора. Страница KVS была недоступна, воспроизведение анимаций референсов не подтверждено.
+
+grain.png — две текстуры из приложенного автором скриншота Figma. Области выбираются в film.css.
+Ориентир для выбора комплекта — https://teenage.engineering/store
+
+lens.png — изображение линзы, предоставленное автором проекта. В интерактивной сцене использована самостоятельная модель на Three.js по этому изображению.
+Ориентиры для взаимодействий
+https://bruno-simon.com/
+https://assets.awwwards.com/awards/gallery/2020/10/resn-vanmoof.pdf
