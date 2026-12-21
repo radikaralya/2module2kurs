@@ -2,7 +2,7 @@ body:before,body:after{display:none}
 body{background:#050505}
 .paper,.paper i,.paper b{position:fixed;inset:0;pointer-events:none}
 .paper{z-index:9;mix-blend-mode:screen;overflow:hidden}
-.paper i,.paper b{background:url(grain.png) no-repeat}
+.paper i,.paper b{background:url(../images/grain.png) no-repeat}
 .paper i{background-size:163.1% 300%;background-position:28.65% 91.6%;filter:contrast(1.38);opacity:.84}
 .paper b{inset:auto auto -12vh -8vw;width:85vw;aspect-ratio:456/392;background-size:186% 219%;background-position:32.12% 14.6%;filter:contrast(1.36);mask-image:radial-gradient(ellipse 52% 50%,black 42%,transparent);opacity:.63}
 header{background:linear-gradient(#050505bf,transparent);padding-block:20px}
@@ -25,7 +25,7 @@ header{background:linear-gradient(#050505bf,transparent);padding-block:20px}
 .stage a,.stage button{font:500 17px G;color:white;border:0;border-bottom:1px solid;display:inline-block;background:transparent;padding:7px 0;margin:0}
 .stage a:hover,.stage button:hover{background:white;color:black}
 .concrete,.pressure,.corridor,.arch{background:center/cover;filter:grayscale(1);pointer-events:none}
-.concrete{background-image:linear-gradient(90deg,#000 1%,#0004 80%),url(photo4.jpg);filter:grayscale(1) contrast(1.45)}
+.concrete{background-image:linear-gradient(90deg,#000 1%,#0004 80%),url(../images/photo4.jpg);filter:grayscale(1) contrast(1.45)}
 .pressure{clip-path:circle(min(23vw,29vh) at var(--pos) 48%);background:radial-gradient(circle min(23vw,29vh) at var(--pos) 48%,#060606da 98%,white 99%);mix-blend-mode:normal}
 .pressure svg{width:100%;height:100%;opacity:.74}
 .survey,.parts,.axon,.exchange,.example{padding:16svh 5% 9svh;display:flex;flex-direction:column;justify-content:space-between;align-items:start;pointer-events:none;text-shadow:0 1px 5px #000,0 0 15px #000}
@@ -40,10 +40,10 @@ header{background:linear-gradient(#050505bf,transparent);padding-block:20px}
 #optics canvas{z-index:0}
 #optics .fallback{opacity:.55}
 .axon{flex-direction:row;align-items:end}
-.corridor{background-image:linear-gradient(90deg,#000c,transparent),url(photo2.jpg);background-position:var(--pan) center;background-size:auto 155%;background-size:max(150vw,200svh) auto}
+.corridor{background-image:linear-gradient(90deg,#000c,transparent),url(../images/photo2.jpg);background-position:var(--pan) center;background-size:auto 155%;background-size:max(150vw,200svh) auto}
 .exchange,.example{justify-content:end;align-items:start}
 .exchange input{width:min(360px,80vw)}
-.arch{background-image:linear-gradient(90deg,#000a,transparent),url(photo3.jpg);mask-image:linear-gradient(black 70%,transparent)}
+.arch{background-image:linear-gradient(90deg,#000a,transparent),url(../images/photo3.jpg);mask-image:linear-gradient(black 70%,transparent)}
 .shop{display:grid;grid-template-columns:55% 1fr;min-height:100svh;gap:4vw;padding:12svh 6% 6svh 4%;align-items:center}
 .product{position:relative;height:77svh}
 .product h1{font:350 min(11vw,16vh)/1 O;letter-spacing:-.06em;margin:0}

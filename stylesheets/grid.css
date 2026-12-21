@@ -119,7 +119,7 @@ header:after,.palm:after,.product:after,.thread{display:none!important}
 #home .vaultwalk button{touch-action:none}
 @media(max-width:600px){#home .depthwalk .mission h2{font-size:clamp(25px,8vw,38px)}#home .limit{top:max(82px,11svh)}}
 @media(max-height:630px){#home .limit{top:64px}}
-#home #dock .fallback{background:url(lens.png) center/contain no-repeat;mix-blend-mode:lighten}
+#home #dock .fallback{background:url(../images/lens.png) center/contain no-repeat;mix-blend-mode:lighten}
 #home .vaultwalk .controls p{margin-bottom:4px}
 #home .quest.transmitting{visibility:hidden!important;pointer-events:none!important}
 #home .quest.transmitting *{pointer-events:none!important}

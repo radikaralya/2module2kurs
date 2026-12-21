@@ -133,7 +133,7 @@ export function run(progress,mouse,reduce,shop=false,host=null){
  ;[...legs,base,handle,bezel].forEach(batch)
  // Project the supplied front view in the rest pose. Each component keeps
  // its own UVs during disassembly. Off-axis views use the studio lighting.
- const source=new T.TextureLoader().load('lens.png',()=>{pose=''})
+ const source=new T.TextureLoader().load('images/lens.png',()=>{pose=''})
  source.colorSpace=T.SRGBColorSpace
  const weight={value:0}
  root.updateMatrixWorld(true)

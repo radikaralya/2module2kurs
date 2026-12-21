@@ -69,7 +69,7 @@ const guide=document.querySelector('.guide')
 if(guide){
  const diagram=guide.querySelector('.diagram')
  const show=i=>{
-  diagram.innerHTML=['<img src="lens.png" alt="Опоры линзы">','<svg viewBox="0 0 400 400">'+Array.from({length:51},(_,j)=>'<path d="M'+j*8+' 0 Q360 165 '+(155+j*1.9)+' 200 T'+j*8+' 400"/>').join('')+'</svg>','<div class="retina"></div>'][i]
+  diagram.innerHTML=['<img src="images/lens.png" alt="Опоры линзы">','<svg viewBox="0 0 400 400">'+Array.from({length:51},(_,j)=>'<path d="M'+j*8+' 0 Q360 165 '+(155+j*1.9)+' 200 T'+j*8+' 400"/>').join('')+'</svg>','<div class="retina"></div>'][i]
   if(!quiet.matches)diagram.animate([{opacity:0,scale:'.9'},{opacity:1,scale:'1'}],{duration:700})
  }
  show(0)

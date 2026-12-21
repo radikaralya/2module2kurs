@@ -32,7 +32,7 @@ function result(summary,timeout=false){
  const heading=timeout?'Минута истекла':role?'Обе опоры<br>зажглись':'Сильнее всего<br>сжат стык плит'
  const reason=role?'В полевом комплекте есть крепление для каменной кладки. Пригодится в следующем соборе.':'Для следующей бетонной стены хватит базового комплекта.'
  box.innerHTML=`<div class="outcome"><small>${role?'Турист':'Техник'} / ${timeout?'Время вышло':'Обмен завершён'}</small><h2>${heading}</h2><p>${summary}</p></div>
- <div class="afterimage"><img class="original" src="lens.png" alt="Параллакс"></div>
+ <div class="afterimage"><img class="original" src="images/lens.png" alt="Параллакс"></div>
  <div class="offer-actions"><small>Параллакс / ${kit}</small><p>${reason}</p>
  <a class="buy" href="${url}">Выбрать комплект <b>${price} ₽</b></a>
  <div><button data-cmd="again">Новый обмен</button><button data-cmd="exit">Сменить роль</button></div></div>`

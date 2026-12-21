@@ -57,7 +57,7 @@ $('.viewbag').onclick=()=>location.hash='cart'
 function drawBag(){
  $('#rows').innerHTML=Object.keys(kits).filter(k=>counts[k]).map(k=>{
   const item=kits[k],n=counts[k]
-  return '<div class="item" data-item="'+k+'"><img class="original" src="lens.png" alt=""><div><small>Параллакс / '+item.use+'</small><h2>'+item.name+'</h2><p>'+money(item.price)+' за комплект</p></div><div class="counter"><button data-delta="-1" aria-label="Уменьшить количество, '+item.name+'" '+(n===1?'disabled':'')+'>−</button><output>'+n+'</output><button data-delta="1" aria-label="Увеличить количество, '+item.name+'" '+(n===9?'disabled':'')+'>+</button></div><div class="subtotal">'+money(n*item.price)+'<button data-remove aria-label="Убрать комплект '+item.name+'">Убрать</button></div></div>'
+  return '<div class="item" data-item="'+k+'"><img class="original" src="images/lens.png" alt=""><div><small>Параллакс / '+item.use+'</small><h2>'+item.name+'</h2><p>'+money(item.price)+' за комплект</p></div><div class="counter"><button data-delta="-1" aria-label="Уменьшить количество, '+item.name+'" '+(n===1?'disabled':'')+'>−</button><output>'+n+'</output><button data-delta="1" aria-label="Увеличить количество, '+item.name+'" '+(n===9?'disabled':'')+'>+</button></div><div class="subtotal">'+money(n*item.price)+'<button data-remove aria-label="Убрать комплект '+item.name+'">Убрать</button></div></div>'
  }).join('')||'<p class="empty">В корзине пока нет линзы</p><a href="order.html" class="buy">К комплектам <b>↗</b></a>'
  $('#bill').hidden=!count()
  $('#sum').textContent=money(price())
@@ -112,7 +112,7 @@ function plate(view){
   <path d="M225 165l44 -6m-36 66 47 -7m16 -90 49 -2m-46 78 46 -2m32 -55 46 3m-55 66 49 6m42 -22 39 15m-62 41 46 17"/>
   <path d="M247 346Q326 381 298 477M268 325Q361 274 461 322M316 470Q384 393 465 383M302 521Q371 502 442 519" fill="none"/></g>
   <ellipse cx="378" cy="339" rx="136" ry="92" fill="#060606"/>
-  <image href="lens.png" x="125" y="146" width="510" height="375" style="filter:contrast(1.38) brightness(1.3) url(#keyBlack);mix-blend-mode:screen"/>
+  <image href="images/lens.png" x="125" y="146" width="510" height="375" style="filter:contrast(1.38) brightness(1.3) url(#keyBlack);mix-blend-mode:screen"/>
   <path d="M185 184V91m390 93V91M185 106H575m-398-8 16 16m374-16 16 16" stroke="white" fill="none"/>
   <path d="M570 130V485M185 130V485" stroke="#fff6" stroke-dasharray="3 7"/>
   <rect x="310" y="81" width="140" height="48" fill="#060606"/><text x="380" y="116" fill="white" text-anchor="middle" font-size="32">120 мм</text>`
@@ -125,7 +125,7 @@ function plate(view){
  ${[81,679].map(x=>range(3,i=>`<circle cx="${x}" cy="${140+i*150}" r="5" fill="url(#steel)"/>`)).join('')}
  <g transform="translate(${field?0:85},0)">
  <path d="M127 236L168 170L257 157V130H381V160L467 183L497 257L470 321L504 419L479 444L393 409L230 416L151 449L116 429L143 315Z" fill="#070707" stroke="#444" stroke-width="3"/>
- <image href="lens.png" x="74" y="92" width="468" height="360" style="filter:contrast(1.4) brightness(1.4);mix-blend-mode:screen"/>
+ <image href="images/lens.png" x="74" y="92" width="468" height="360" style="filter:contrast(1.4) brightness(1.4);mix-blend-mode:screen"/>
  <text x="309" y="471" fill="#aaa" font-size="19" text-anchor="middle" letter-spacing="6">ПАРАЛЛАКС</text></g>
  ${field?`<circle cx="592" cy="210" r="77" fill="#050505" stroke="#555"/>
  <circle cx="592" cy="210" r="63" stroke="url(#steel)" stroke-width="9" fill="url(#hatch)"/>
