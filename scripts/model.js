@@ -1,3 +1,4 @@
+import {showcase} from './display.js?v=17'
 import * as T from './three.js'
 export function run(progress,mouse,reduce,shop=false,host=null){
  const V=T.Vector3,pi=Math.PI,small=innerWidth<750
@@ -182,6 +183,7 @@ export function run(progress,mouse,reduce,shop=false,host=null){
   leader.innerHTML='<path fill="none" stroke="#fff9"/><circle r="3" fill="white"/>'
   panel.append(leader)
  }
+ const display=shop&&!host?showcase(scene,root,panel.parentElement,renderer):null
  const fog=new T.FogExp2(0,.044)
  let previous=0,cx=0,cy=0,pose='',active=false
  new IntersectionObserver(([e])=>active=e.isIntersecting).observe(panel)
@@ -193,14 +195,17 @@ export function run(progress,mouse,reduce,shop=false,host=null){
   if(canvas.parentElement!==panel||canvas.clientWidth!==w||canvas.clientHeight!==h){
    panel.append(canvas);renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();panel.querySelector('.fallback').style.display='none';pose=''
   }
+  const dt=Math.min(.09,(ms-previous)/1000)
   const ease=reduce?1:1-Math.exp(-11*Math.min(.08,(ms-previous)/1000));previous=ms
   cx+=(mouse[0]-cx)*ease;cy+=(mouse[1]-cy)*ease
   let [p,n]=progress,step=(a,b)=>T.MathUtils.smoothstep(p,a,b)
-  const landing=host?parseFloat(host.dataset.land||0):0;const state=[w,h,p,n,landing,cx.toFixed(3),cy.toFixed(3),progress[2]].join()
+  const extended=display?.(dt,[cx,cy],reduce)
+  const landing=host?parseFloat(host.dataset.land||0):0;const state=[w,h,p,n,landing,cx.toFixed(3),cy.toFixed(3),extended,progress[2]].join()
   if(pose===state&&(p<.65||reduce))return
   pose=state
   const open=step(.69,.94),spread=1-step(.72,.93)
-  root.rotation.set((landing*.97-.97+cy*.15+.60*step(.49,.81))*(1-open),shop?0:cx*.27*(1-open),shop?cx:(step(0,.7)*.57)*(1-open))
+  if(!extended)root.visible=true
+  if(!extended)root.rotation.set((landing*.97-.97+cy*.15+.60*step(.49,.81))*(1-open),shop?0:cx*.27*(1-open),shop?cx:(step(0,.7)*.57)*(1-open))
   legs.forEach(arm=>arm.rotation.y=landing*.28-.22*T.MathUtils.smoothstep(landing,.78,1)-.47*step(.02,.16)*spread)
   feet.position.z=-.66*step(.08,.27)*spread
   base.position.z=-1.52*step(.17,.34)*spread
@@ -216,7 +221,7 @@ export function run(progress,mouse,reduce,shop=false,host=null){
   rootMat.opacity=.46*(1-step(.83,.94))
   bundle.visible=!shop&&p>.60
   const t=.95*n,origin=axis(t),aspect=w/h
-  weight.value=(source.image?1:0)*.97*(1-step(.01,.32))*(1-landing)*Math.pow(Math.max(0,Math.cos(shop?cx:cx*.4)),5)
+  weight.value=extended?0:(source.image?1:0)*.97*(1-step(.01,.32))*(1-landing)*Math.pow(Math.max(0,Math.cos(shop?cx:cx*.4)),5)
   const narrow=1-step(.18,.69)
   glass.opacity=.31+.67*weight.value
   rootMat.opacity*=1-.88*weight.value

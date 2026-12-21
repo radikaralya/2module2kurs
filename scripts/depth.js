@@ -1,128 +1,258 @@
-// Orthographic controls, perspective projection. Coordinates in centimetres.
-function concreteSurvey(box,ctx,reduced,leave,result){
- const stops=[[-4,2,5,32,'Панель'],[3,-3,15,94,'Стык плит'],[-2,-4,25,58,'Перемычка']]
- const limit=(v,min,max)=>Math.max(min,Math.min(v,max))
- let cam,goal,found,grab,active,done,last,echo
- let seed=783
- const rand=()=>((seed=seed*16807%2147483647)/2147483647)
- const layers=Array.from({length:60},(_,j)=>Array.from({length:41},(_,i)=>{
-  const a=i%40*Math.PI/20,r=10+rand()*4+Math.sin(3*a+j*.24)
-  return [r*Math.cos(a),r*Math.sin(a),j-6,rand()]
- }))
- layers.forEach(l=>l[40]=l[0])
- const dust=Array.from({length:780},()=>[rand()*28-14,rand()*22-11,rand()*48,rand()])
- const el=name=>box.querySelector(name)
- function start(){
-  goal=[0,0,0];cam=[...goal];found=[];grab=null;active=-1;done=false;last=echo=0
-  box.classList.add('depthwalk')
-  box.innerHTML='<div class="mission"><small>Техник / Поиск сжатия</small><h2>Внутри бетона</h2><output></output></div><div class="controls"><p></p><div><button data-depth="5">Глубже +5</button><button data-depth="-5">Назад −5</button><button data-out>Выйти</button></div><button class="measure" hidden>Замерить</button></div>'
-  el('[data-out]').onclick=leave
-  for(const b of box.querySelectorAll('[data-depth]'))b.onclick=()=>depth(+b.dataset.depth)
-  el('.measure').onclick=measure
-  box.focus({preventScroll:true})
- }
- function depth(delta){goal[2]=limit(goal[2]+delta,0,30)}
- function measure(){
-  if(active<0||done)return
-  found.push(active);active=-1;echo=performance.now()
-  if(found.length===3){
-   done=true
-   const sorted=found.map(i=>stops[i]).sort((a,b)=>b[3]-a[3])
-   result(sorted.map(p=>p[4]+': '+p[2]+' см — '+p[3]+'/100').join('<br>'))
+function createWalk(story, stage, scanner, reduced) {
+  const box = document.querySelector('.walk');
+  const canvas = document.querySelector('#world');
+  const report = document.querySelector('.result');
+  const title = box.querySelector('h2');
+  const copy = box.querySelector('.walk-copy p');
+  const hint = box.querySelector('.hint');
+  const clock = box.querySelector('time');
+  const finish = document.querySelector('#finish');
+  const back = box.querySelector('[data-dir="-1"]');
+  const forward = box.querySelector('[data-dir="1"]');
+  const entrance = document.querySelector('#terms');
+  const pressed = new Set();
+  const limit = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
+  const camera = {distance: 0, yaw: 0, pitch: 0, side: 0, entry: 0};
+  const aim = {...camera};
+  const pages = () => Math.max(1, story.offsetHeight - stage.offsetHeight - entrance.offsetTop);
+  let frame = 0, previous = 0, elapsed = 0, timeLeft = 60;
+  let active = false, running = false, complete = false, observed = false;
+  let zone = -1, hold = null, drag = null, furthest = 0, render, preparing;
+
+  function prepareScene() {
+    preparing = import('./concrete.js?v=17').then(module => module.buildWall(canvas, reduced))
+      .catch(error => {
+        console.warn('Упрощённое отображение бетона', error);
+        const flat = document.createElement('canvas');
+        flat.id = 'wallFallback';
+        canvas.after(flat);
+        canvas.hidden = true;
+        const ctx = flat.getContext('2d');
+        return (view, time) => {
+          flat.style.opacity = canvas.style.opacity;
+          flat.width = flat.clientWidth;
+          flat.height = flat.clientHeight;
+          const w = flat.width, h = flat.height;
+          ctx.fillStyle = '#080808';
+          ctx.fillRect(0,0,w,h);
+          ctx.translate(w*(.5-view.yaw*.2) - view.side*w*.13,h*.46-view.pitch*h*.2);
+          for (let i=28; i>0; i--) {
+            const z = i - ((view.distance*14)%1);
+            const size = h * 2.4/z;
+            ctx.strokeStyle = 'rgba(255,255,255,'+(.34-i*.011)+')';
+            ctx.strokeRect(-size,-size*.7,size*2,size*1.4);
+          }
+          ctx.rotate(-Math.PI/2);
+          ctx.translate(-h*(.86-view.distance*.34),-w*.45);
+          drawSection(ctx,h*1.28,w*.9,false,reduced?0:time/1000);
+        };
+      }).then(paint => { render = paint; requestFrame(); });
   }
- }
- function down(e){
-  if(done||e.target.closest('button,a'))return
-  grab=[e.pointerId,e.clientX,e.clientY,...goal];box.setPointerCapture(e.pointerId)
- }
- function move(e){
-  if(grab?.[0]!==e.pointerId)return
-  const k=16/Math.min(box.clientWidth,box.clientHeight)
-  goal[0]=limit(grab[3]+(e.clientX-grab[1])*k,-7,7)
-  goal[1]=limit(grab[4]+(e.clientY-grab[2])*k,-6,6)
- }
- function key(e){
-  if(e.key==='Escape'){leave();return}
-  if(done)return
-  const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
-  if(delta){goal[0]=limit(goal[0]+delta[0],-7,7);goal[1]=limit(goal[1]+delta[1],-6,6)}
-  else if(e.code==='KeyW'||e.code==='KeyS')depth(e.code==='KeyW'?5:-5)
-  else if(e.code==='Space'&&!e.target.closest('button,a'))measure()
-  else return
-  e.preventDefault()
- }
- function paint(w,h,ms,entry){
-  const c=ctx,s=Math.min(w,h),cx=w*.5,cy=h*.46
-  const ease=reduced?1:1-Math.exp(-Math.min(65,ms-last)*.009);last=ms
-  cam=cam.map((v,i)=>v+(goal[i]-v)*ease)
-  const [X,Y,Z]=cam,time=reduced?0:ms*.001
-  const eye=Z-10-10*(1-entry)
-  function project(x,y,z){
-   const k=s*.72/Math.max(.5,z-eye)
-   return [cx+(x-X)*k,cy+(y-Y)*k,k]
+
+  function go(distance) {
+    const top = entrance.offsetTop + limit(distance) * pages();
+    if (window.glide) window.glide.scrollTo(top, {immediate:true,force:true});
+    else window.scrollTo(0, top);
   }
-  c.save();c.scale(1/w,1/h);c.globalAlpha=entry
-  c.fillStyle='#030303';c.fillRect(0,0,w,h)
-  function stroke(col,width){c.strokeStyle=col;c.lineWidth=width;c.stroke()}
-  // Draw fractured mineral faces from the back to the near plane.
-  let back
-  for(let j=layers.length-1;j>=0&&j-6>eye+1;j--){
-   const layer=layers[j],front=layer.map(p=>project(...p))
-   if(back)for(let i=0;i<40;i++){
-    const a=front[i],b=front[i+1],m=back[i],n=back[i+1]
-    if([a,b,m,n].every(p=>p[0]<0)||[a,b,m,n].every(p=>p[0]>w)||[a,b,m,n].every(p=>p[1]<0)||[a,b,m,n].every(p=>p[1]>h))continue
-    const light=Math.exp(-Math.abs(j-6-Z)*.105)
-    const v=Math.floor(5+light*(14+layer[i][3]**4*93))
-    c.beginPath();c.moveTo(...a);c.lineTo(...b);c.lineTo(...n);c.lineTo(...m);c.closePath()
-    c.fillStyle='rgb('+v+','+v+','+v+')';c.fill();stroke('#ffffff22',.6)
-    c.beginPath();c.moveTo(...a);c.lineTo(...n);c.lineTo(...m);c.fillStyle='#0006';c.fill()
-   }
-   back=front
+
+  function release() {
+    pressed.clear();
+    hold = drag = null;
   }
-  for(const [x,y,z,r] of dust){
-   if(z<=eye+2)continue
-   const [u,v,k]=project(x,y+.13*Math.sin(time+r*20),z)
-   c.fillStyle='rgba(255,255,255,'+(.65*r)+')';c.fillRect(u,v,.07*k*r,.07*k*r)
+
+  function readZone(position) {
+    const next = position >= .88 ? 2 : position > .32 ? 1 : 0;
+    if (next === zone) return;
+    zone = next;
+    if (zone === 2) observed = true;
+    const descriptions = [
+      ['Внутри бетона','Идите вдоль светлых линий. Они показывают, как проходит нагрузка.'],
+      ['Линии сближаются','Пройдите чуть дальше, к узкому участку между плитами.'],
+      ['Здесь бетон сжат сильнее','У стыка плит нагрузка сосредоточена на узком участке.']
+    ];
+    [title.textContent,copy.textContent] = descriptions[zone];
+    finish.textContent = observed ? 'Посмотреть итог' : 'Завершить';
+    box.classList.toggle('at-seam',zone===2);
+    if (!reduced) title.parentNode.animate([{opacity:.15,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:420});
   }
-  let nearest,dist=Infinity
-  for(let i=2;i>=0;i--){
-   const [x,y,z]=stops[i],known=found.includes(i)
-   const d=Math.hypot(X-x,Y-y,(Z-z)*.85)
-   if(!known&&(nearest===undefined||Math.abs(z-Z)<Math.abs(stops[nearest][2]-Z)||Math.abs(z-Z)===Math.abs(stops[nearest][2]-Z)&&d<dist)){dist=d;nearest=i}
-   if(z-eye<2)continue
-   const [u,v,k]=project(x,y,z),strength=Math.exp(-Math.abs(z-Z)*.16)
-   c.save();c.translate(u,v);c.rotate([.37,-.34,.12][i])
-   for(let j=-19;j<=19;j++){
-    const gap=j*.24*k,neck=gap*(.04+.04*Math.sin(time*2))
-    c.beginPath();c.moveTo(gap*1.7,-13*k)
-    c.bezierCurveTo(gap,-4*k,neck,-k,neck,0)
-    c.bezierCurveTo(neck,k,gap,4*k,gap*1.7,13*k)
-    stroke('rgba(255,255,255,'+(.045+strength*(known?.1:.53))+')',j%5?.7:1.55)
-    if(!known){c.setLineDash([.2*k,3*k]);c.lineDashOffset=-time*2*k+j*.9;stroke('rgba(255,255,255,'+strength+')',1.25);c.setLineDash([])}
-   }
-   const r=k*(1+.2*Math.sin(time*4))
-   const glow=c.createRadialGradient(0,0,0,0,0,r)
-   glow.addColorStop(0,'rgba(255,255,255,'+(known?.2:strength)+')');glow.addColorStop(1,'#fff0')
-   c.fillStyle=glow;c.fillRect(-r,-r,r*2,r*2);c.restore()
+
+  function reset() {
+    release();
+    elapsed = furthest = timeLeft = 0;
+    zone = -1;
+    running = observed = complete = false;
+    aim.yaw = aim.pitch = aim.side = 0;
+    stage.classList.remove('finished');
+    report.hidden = true;
+    box.inert = true;
+    hint.classList.remove('quiet');
+    clock.textContent = '1:00';
+    box.classList.remove('at-seam');
   }
-  if(!done){
-   const [x,y,z]=stops[nearest]
-   const signal=Math.round(100*Math.exp(-dist*.17))
-   active=dist<1.32&&goal[2]===z?nearest:-1
-   const a=Math.atan2(y-Y,x-X),r=s*.087
-   c.save();c.translate(cx,cy)
-   c.beginPath();c.arc(0,0,r,0,Math.PI*2);stroke('#fff9',1)
-   c.beginPath();c.arc(0,0,r+5,-Math.PI/2,signal*.06283-Math.PI/2);stroke('white',2)
-   c.fillStyle='white';c.fillRect(-7,-1,14,2);c.fillRect(-1,-7,2,14)
-   if(active<0&&Math.abs(z-Z)<2){c.rotate(a);c.beginPath();c.moveTo(r+10,-5);c.lineTo(r+18,0);c.lineTo(r+10,5);stroke('white',2)}
-   c.restore()
-   const recent=echo&&ms-echo<1400
-   function write(sel,val){const node=el(sel);if(node.textContent.replaceAll('\u00a0',' ')!==val)node.textContent=val}
-   write('output','Глубина: '+Math.round(Z)+' см. Сигнал: '+signal+'%. Замеры: '+found.length+'/3.')
-   write('.controls p',recent?'Замер сохранён: '+stops[found.at(-1)][3]+' из 100.':active>=0?'Сжатие в прицеле. Сохраните замер.':Math.abs(z-Z)>2?(z>Z?'Идите глубже':'Вернитесь назад')+' до усиления сигнала.':'Ведите прицел по стрелке мышью или пальцем.')
-   el('.measure').hidden=active<0
+
+  function section() {
+    const plot = report.querySelector('canvas');
+    const width = plot.clientWidth, height = plot.clientHeight;
+    const ratio = Math.min(2,devicePixelRatio);
+    plot.width = width * ratio;
+    plot.height = height * ratio;
+    const ctx = plot.getContext('2d');
+    ctx.scale(ratio,ratio);
+    const showSeam = observed || scanner.compressed;
+    const viewed = Math.min(furthest,.86);
+    const length = showSeam ? width : width/(.34+.26*viewed);
+    drawSection(ctx, length, height, showSeam, 0);
+    plot.setAttribute('aria-label',showSeam?'Схема стены. Кругом отмечена область, где линии сходятся.':furthest>.32?'Промежутки между линиями сужаются.':'Участок с широкими промежутками между линиями.');
   }
-  c.restore()
- }
- return {start,paint,key,down,move,release:()=>grab=null,get done(){return done},summary:()=>found.length?'Замеров за минуту — '+found.length+' из 3. '+found.map(i=>stops[i][4]+' — '+stops[i][3]+'/100').join(', ')+'.':'Нет замеров. На следующей попытке следуйте за стрелкой на прицеле.'}
+
+  function end() {
+    if (!running || complete) return;
+    running = false;
+    complete = true;
+    release();
+    const text = report.querySelector('.finding p');
+    if (observed) {
+      text.textContent = 'Снаружи стена выглядит ровной. Внутри линии сходятся у стыка плит. Там бетон сжат сильнее.';
+    } else if (scanner.compressed) {
+      text.textContent = 'На поверхности сканер показал участок с плотными линиями. Кругом отмечено это место сжатия.';
+    } else if (furthest > .32) {
+      text.textContent = 'По пути линии стали ближе друг к другу. На этом участке сжатие усиливается.';
+    } else {
+      text.textContent = 'На входе в стену линии идут на расстоянии друг от друга. Здесь нагрузка распределена по широкому участку.';
+    }
+    stage.classList.add('finished');
+    box.inert = true;
+    report.hidden = false;
+    section();
+    report.focus({preventScroll:true});
+  }
+  finish.onclick = end;
+  report.querySelector('#repeat').onclick = () => {
+    reset();
+    camera.distance = aim.distance = 0;
+    go(0);
+    update(12.4);
+    box.focus({preventScroll:true});
+  };
+
+  function update(v) {
+    if (v>5.9 && !preparing) prepareScene();
+    active = v>10.7;
+    aim.entry = limit((v-10.72)/1.68);
+    const travelled = limit((window.scrollY - entrance.offsetTop)/pages());
+    if (!drag && travelled > aim.distance && travelled > .5) {
+      // Reorient gently while moving forward after looking away from the seam.
+      const backToPath = Math.exp(-7*(travelled-aim.distance));
+      aim.yaw *= backToPath;
+      aim.pitch *= backToPath;
+    }
+    aim.distance = travelled;
+    if (v < 12.02 && (running || complete)) reset();
+    if (complete) {
+      box.inert = true;
+      return;
+    }
+    if (v>=12.29 && !running) {
+      running = true;
+      previous = performance.now();
+      timeLeft = 60;
+      readZone(aim.distance);
+    }
+    box.inert = !running || v < 12.06;
+    if (!active) {
+      camera.entry = camera.distance = 0;
+      return;
+    }
+    if (reduced) Object.assign(camera, aim);
+    requestFrame();
+  }
+
+  function requestFrame() {
+    if (!frame && active && !complete && !document.hidden) frame = requestAnimationFrame(draw);
+  }
+
+  function draw(now) {
+    frame = 0;
+    if (!active || complete || document.hidden) return;
+    const passed = Math.max(0, (now - previous) / 1000);
+    const dt = Math.min(passed, .07);
+    previous = now;
+    if (running && render) {
+      elapsed += passed;
+      const seconds = Math.max(0,Math.ceil(60-elapsed));
+      if (timeLeft !== seconds) {
+        timeLeft = seconds;
+        clock.textContent = seconds === 60 ? '1:00' : '0:' + String(seconds).padStart(2,'0');
+      }
+      if (!seconds) return end();
+      const direction = (hold?.direction || 0) + Number(pressed.has('KeyW') || pressed.has('ArrowUp')) - Number(pressed.has('KeyS') || pressed.has('ArrowDown'));
+      if (direction && !box.inert) go(aim.distance + dt * direction * .19);
+      const side = Number(pressed.has('KeyD')) - Number(pressed.has('KeyA'));
+      const turn = Number(pressed.has('ArrowRight')) - Number(pressed.has('ArrowLeft'));
+      aim.side = limit(aim.side + side*dt*1.55,-1,1);
+      aim.yaw = limit(aim.yaw + turn*dt, -1.12,1.12);
+      hint.classList.toggle('quiet',aim.distance>.045);
+      back.disabled = aim.distance<.001;
+      forward.disabled = aim.distance>.999;
+    }
+    for (const key of Object.keys(camera)) {
+      camera[key] += (aim[key]-camera[key])*(reduced ? 1 : 1-Math.exp(-dt*(key==='distance'?10:15)));
+    }
+    if (running && render) {
+      furthest = Math.max(furthest,camera.distance);
+      readZone(camera.distance);
+    }
+    render?.(camera,now);
+    if (running || !reduced) requestFrame();
+  }
+
+  for (const button of box.querySelectorAll('[data-dir]')) {
+    button.onpointerdown = e => {
+      button.setPointerCapture(e.pointerId);
+      hold = {direction:Number(button.dataset.dir),start:aim.distance};
+    };
+    button.onpointerup = () => {
+      if (hold && Math.abs(aim.distance-hold.start)<.08) go(hold.start+hold.direction*.14);
+      hold = null;
+    };
+    button.onlostpointercapture = () => {hold=null;};
+    button.onclick = e => { if (!e.detail) go(aim.distance+Number(button.dataset.dir)*.14); };
+  }
+  box.onpointerdown = e => {
+    if (e.target.closest('button')) return;
+    box.setPointerCapture(e.pointerId);
+    drag = {id:e.pointerId,x:e.clientX,y:e.clientY,yaw:aim.yaw,pitch:aim.pitch};
+  };
+  box.onpointermove = e => {
+    if (drag?.id !== e.pointerId) return;
+    aim.yaw = limit(drag.yaw+(drag.x-e.clientX)*2/box.clientWidth,-1.12,1.12);
+    aim.pitch = limit(drag.pitch+(drag.y-e.clientY)*1.5/box.clientHeight,-.57,.56);
+  };
+  box.onlostpointercapture = () => {drag=null;};
+  box.ondblclick = e => {if(!e.target.closest('button')) aim.side=aim.yaw=aim.pitch=0;};
+  document.addEventListener('keydown',e => {
+    if (!running || box.inert || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('header.open')) return;
+    if (e.key==='Escape') return end();
+    if (!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','KeyA','KeyD'].includes(e.code)) return;
+    if (e.code==='ArrowDown' && aim.distance===0) {e.preventDefault();return;}
+    e.preventDefault();
+    if (!e.repeat) {
+      if (['KeyW','ArrowUp','KeyS','ArrowDown'].includes(e.code)) go(aim.distance+(['KeyW','ArrowUp'].includes(e.code)?.065:-.065));
+      if (e.code==='ArrowRight'||e.code==='ArrowLeft') aim.yaw=limit(aim.yaw+(e.code==='ArrowRight'?.09:-.09),-1.12,1.12);
+      if (e.code==='KeyA'||e.code==='KeyD') aim.side=limit(aim.side+(e.code==='KeyD'?.14:-.14),-1,1);
+    }
+    pressed.add(e.code);
+  });
+  document.addEventListener('keyup', e => pressed.delete(e.code));
+  window.addEventListener('blur',release);
+  document.querySelector('a[href="#terms"]').addEventListener('click',()=>{
+    if(complete) report.querySelector('#repeat').click();
+  });
+  document.addEventListener('visibilitychange',() => {
+    release();
+    previous=performance.now();
+    requestFrame();
+  });
+  window.addEventListener('resize',()=>{if(complete) section();});
+  return {update};
 }

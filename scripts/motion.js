@@ -1,4 +1,9 @@
 const menuButton=document.querySelector('#menu')
+function closeMenu(){
+ document.querySelector('header').classList.remove('open')
+ menuButton.setAttribute('aria-expanded','false')
+}
+document.addEventListener('keydown', e=>{if(e.key==='Escape')closeMenu()})
 menuButton.onclick=()=>menuButton.setAttribute('aria-expanded',document.querySelector('header').classList.toggle('open'))
 document.querySelector('nav').onclick=()=>{document.querySelector('header').classList.remove('open');menuButton.setAttribute('aria-expanded','false')}
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&window.Lenis){
@@ -12,19 +17,28 @@ paper.innerHTML='<i></i><b></b>'
 document.body.append(paper)
 const form=document.querySelector('form')
 if(form){
- let angle=0,start=null
- const pane=document.querySelector('#optics')
- const aim=[0,0]
- const rotate=document.querySelector('#rotate')
- rotate.onclick=()=>{
-  angle=aim[0]=0;const spin=pane.parentElement.classList.toggle('spin')
-  rotate.textContent=spin?'Фото линзы':'Вращать в 3D'
-  rotate.setAttribute('aria-pressed',spin)
+ const pane=document.querySelector('#optics'),aim=[0,0]
+ const holder=pane.parentElement
+ let start=null
+ holder.addEventListener('resetview',()=>{aim[0]=aim[1]=0})
+ pane.onpointerdown=e=>{
+  start=[e.clientX,e.clientY,...aim];pane.setPointerCapture(e.pointerId)
  }
- pane.onpointerdown=e=>{start=e.clientX;pane.setPointerCapture(e.pointerId)}
- pane.onpointermove=e=>{if(start!==null){angle+=(e.clientX-start)*.013;start=e.clientX;aim[0]=angle}}
+ pane.onpointermove=e=>{
+  if(!start)return
+  const dx=e.clientX-start[0],dy=e.clientY-start[1]
+  aim[0]=start[2]+dx*.011
+  const companion=['scale','case'].includes(holder.dataset.view)
+  if(companion)aim[0]=Math.max(-1.25,Math.min(1.25,aim[0]))
+  aim[1]=Math.max(companion?-.57:-2.1,Math.min(companion?.5:2.1,start[3]+dy*(companion?.007:.04)))
+ }
  pane.onlostpointercapture=()=>start=null
- import('./model.js?v=10').then(m=>m.run([0,0],aim,matchMedia('(prefers-reduced-motion: reduce)').matches,true))
+ import('./model.js?v=17').then(m=>m.run([0,0],aim,matchMedia('(prefers-reduced-motion: reduce)').matches,true)).catch(()=>{
+  holder.querySelector('.views').hidden=true
+  holder.classList.remove('spin')
+  holder.dataset.view='lens'
+  holder.querySelector('#plate').innerHTML='<span>Размах опор 120 мм. Для вращения нужен WebGL.</span>'
+ })
 }
 if(window.glide){
  document.addEventListener('click',e=>{
@@ -32,6 +46,7 @@ if(window.glide){
   if(!link||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
   const destination=document.getElementById(link.hash.slice(1))
   if(!destination)return
+  closeMenu()
   e.preventDefault()
   history.replaceState(null,'',link.hash)
   glide.scrollTo(destination,{duration:1.15,force:true})
@@ -39,7 +54,7 @@ if(window.glide){
 }
 const fine=matchMedia('(pointer:fine)'),quiet=matchMedia('(prefers-reduced-motion: reduce)')
 const pointer=document.createElement('span')
-pointer.className='pointer';document.body.append(pointer)
+pointer.hidden=true;pointer.className='pointer';document.body.append(pointer)
 const targets='a,button,label,input'
 addEventListener('pointermove',e=>{
  if(!fine.matches||quiet.matches)return
@@ -51,8 +66,8 @@ document.documentElement.onpointerleave=()=>pointer.hidden=true
 // A transient glyph layer leaves live labels, focus and accessible names intact.
 function decode(e){
  const el=e.target.closest('a,button')
- if(!el||el.closest('.purchase,.buy,.views,#bag,.viewbag,.offer-actions')||quiet.matches||el.hasAttribute('data-code')||el.disabled||el.textContent.length<3||(e.relatedTarget instanceof Node&&el.contains(e.relatedTarget)))return
- const text=el.textContent,marks='ⅩØ╱#±⌖∆░01∷ЖШ∴⟡'
+ if(!el||!el.closest('nav,.logo,#pulse,#menu,.annotation a')||quiet.matches||el.hasAttribute('data-code')||el.disabled||el.textContent.length<3||(e.relatedTarget instanceof Node&&el.contains(e.relatedTarget)))return
+ const text=el.textContent,marks='ⅩØ╱#±⌖∆░01ЖШ'
  const start=performance.now()
  const named=el.hasAttribute('aria-label')
  if(!named)el.setAttribute('aria-label',text)
@@ -101,16 +116,16 @@ if(!quiet.matches){
    const f=(t-a.t)/1300
    if(f<0||f>1)continue
    const x=a.x+f*a.v,y=a.y-34*f,r=21+72*f
-   let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(215,225,230,'+.11*(1-f)+')');g.addColorStop(1,'transparent')
+   let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(224,224,224,'+.11*(1-f)+')');g.addColorStop(1,'transparent')
    c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
-   if(a.glyph){c.fillStyle='rgba(255,255,255,'+.52*(1-f)+')';c.font='8px M';c.fillText(f<.3?'Ø':'∷',x,y)}
+   if(a.glyph){c.fillStyle='rgba(255,255,255,'+.52*(1-f)+')';c.font='8px M';c.fillText(f<.3?'Ø':'╱',x,y)}
   }
   while(cloud.length&&t-cloud[0].t>1300)cloud.shift()
   frame=cloud.length?requestAnimationFrame(drift):0
  }
  addEventListener('pointermove',e=>{
   let t=performance.now()
-  if(t<next||e.target.closest('button,a,summary,input'))return
+  if(t<next||e.target.closest('button,a,summary,input,.walk,.pad'))return
   next=t+44;cloud.push({x:e.clientX/2,y:e.clientY/2,t,v:Math.random()*65-32,glyph:Math.random()<.24})
   if(!frame)frame=requestAnimationFrame(drift)
  })
@@ -120,8 +135,8 @@ const keyPhoto=()=>document.querySelectorAll('.original,.diagram img').forEach(e
 // Keep short Russian words attached to the following word, including dynamic captions.
 function bindWords(node){
  if(node.nodeType===3){
-  if(node.parentElement?.closest('p,h1,h2,h3,small,summary,button,a,output,legend,label,em,strong,.finding')){
-   const s=node.data.replace(/(^|[\s«(„])(сквозь|между|внутри|после|без|вдоль|из-под|около|вокруг|вместо|где|пока|по|либо|подо|чтобы|ни|рядом|в|во|к|ко|и|а|от|из|на|для|с|со|о|об|по|не|за|до|но|у|под|над|без|или|как|через|при|из-за|перед|то|что|же|вы|её) +(?=\S)/giu,'$1$2\u00a0')
+  if(node.parentElement?.closest('p,h1,h2,h3,small,summary,button,a,output,legend,label,em,strong,span')){
+   const s=node.data.replace(/(^|[\s«(„])(вдоль|сквозь|между|внутри|после|без|из-под|около|вокруг|вместо|где|пока|по|либо|подо|чтобы|ни|рядом|в|во|к|ко|и|а|от|из|на|для|с|со|о|об|по|не|за|до|но|у|под|над|без|или|как|через|при|из-за|перед|то|что|же|вы|её) +(?=\S)/giu,'$1$2\u00a0')
    if(s!==node.data)node.data=s
   }
  }else if(node.nodeType===1&&!node.matches('script,style,svg,canvas'))node.childNodes.forEach(bindWords)

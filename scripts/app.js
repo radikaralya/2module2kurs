@@ -1,26 +1,13 @@
 const $=s=>document.querySelector(s), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-function field(arch=false,side=0){
- let paths=''
- for(let i=-48;i<=48;i++){
- let d=''
- for(let j=0;j<=80;j++){
- let t=j/80,x=arch?500+(330+i*3)*Math.sin((t-.5)*Math.PI):500+side*220+i*(4+7*Math.abs(t-.45))+65*Math.sin(t*7+i*.02),y=arch?850-(700+i*3)*Math.cos((t-.5)*Math.PI)+side*x*.18:t*900
- d+=(j?'L':'M')+Math.round(x)+' '+Math.round(y)
- }
- paths+='<path d="'+d+'" stroke-width="'+(i%8?1:3)+'"/>'
- }
- return '<svg viewBox="0 0 1000 900" preserveAspectRatio="none" fill="none" stroke="white">'+paths+'</svg>'
-}
 const stage=$('.stage'),story=$('#home'),progress=[0,0],mouse=[0,0]
 const clamp=v=>Math.min(1,Math.max(0,v))
 const fade=(v,a,b)=>{let x=clamp((v-a)/(b-a));return x*x*(3-2*x)}
 const layers=[
  ['.opening',-2,-1,.12,.66],['.palm',-2,-1,0,1.08],
  ['.concrete',0,1.02,1.35,2.52],['.survey',.44,.94,1.43,1.96],
- ['.pressure',.45,.95,1.55,2.24],['#optics',1.45,2.27,10.45,11.98],
+ ['#scanField',.45,.95,1.55,2.15],['#optics',1.45,2.27,10.95,12.24],
  ['.parts',1.76,2.16,5.56,6.12],['.axon',5.95,6.46,10.6,11.3],
- ['#world',10.38,11.73,15,16],['.routes',11.1,11.88,15,16],
- ['.quest',11.1,11.88,15,16]
+ ['#world',10.72,11.86,18,19],['.walk',11.85,12.39,18,19]
 ].map(([q,...t])=>[$(q),...t])
 const captions=[
  ['Опоры','Четыре лапы цепляются за неровности бетона.'],
@@ -36,34 +23,22 @@ const messages=[
  ['Обратный сигнал','Стена получает ваш взгляд.'],
  ['Минута обмена','У каждого здания свой взгляд. Какой вы откроете следующим?']
 ]
-const pad=$('.pad'),sample=$('#sample'),read=$('.reading output')
-let x=.32,y=.48,last=null,value
-$('.pressure').innerHTML=field()
-function inspect(){
- const px=pad.offsetLeft+x*pad.offsetWidth,py=pad.offsetTop+y*pad.offsetHeight
- stage.style.setProperty('--pos',px+'px');stage.style.setProperty('--py',py+'px')
- value=Math.round(12+82*Math.exp(-((px/stage.clientWidth-.5-.065*Math.sin(py/stage.clientHeight*7))**2*65+(py/stage.clientHeight-.45)**2*12)))
- read.textContent='Сжатие: '+value+' / 100. '+(last===null?'Ведите линзу по бетону.':value===last?'Сдвиньте линзу для сравнения.':(value>last?'Сильнее':'Слабее')+' на '+Math.abs(value-last))
+const scanner = createScanner(reduced)
+const wall = createWalk(story, stage, scanner.stats, reduced)
+const links = Array.from(document.querySelectorAll('nav a[href^="#"]'))
+stage.onpointermove=e=>{mouse[0]=e.clientX/innerWidth-.5;mouse[1]=e.clientY/innerHeight-.5
+ if (!reduced && current < 1) {
+  $('.grip').style.translate = (mouse[0]*12)+'px '+(mouse[1]*9)+'px'
+  $('.scope').style.translate = (-mouse[0]*21)+'px '+(-mouse[1]*18)+'px'
+ }
 }
-sample.onclick=()=>{last=value;inspect();sample.textContent='Обновить отклик'}
-pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);pad.onpointermove(e)}
-pad.onpointermove=e=>{
- const b=pad.getBoundingClientRect()
- x=clamp((e.clientX-b.left)/b.width);y=clamp((e.clientY-b.top)/b.height);inspect()
-}
-pad.onkeydown=e=>{
- if(!e.key.startsWith('Arrow'))return
- e.preventDefault();x=clamp(x+.05*((e.key==='ArrowRight')-(e.key==='ArrowLeft')));y=clamp(y+.05*((e.key==='ArrowDown')-(e.key==='ArrowUp')));inspect()
-}
-addEventListener('resize',inspect);inspect()
-stage.onpointermove=e=>{mouse[0]=e.clientX/innerWidth-.5;mouse[1]=e.clientY/innerHeight-.5}
 $('#pulse').onclick=()=>{
  progress[2]=performance.now()
  $('#pulse').textContent='Импульс идёт по нерву'
  clearTimeout(window.reply)
  window.reply=setTimeout(()=>{$('#pulse').textContent='Повторить импульс'},1650)
 }
-const revealGroups=['.survey','.parts','.axon','.routes']
+const revealGroups=['.survey','.parts','.axon']
 function lift(nodes){
  if(reduced)return
  Array.from(nodes).forEach((el,i)=>{
@@ -71,18 +46,22 @@ function lift(nodes){
   el._arrival=el.animate([{opacity:0,translate:'0 24px',filter:'blur(6px)'},{opacity:1,translate:'0 0',filter:'blur(0px)'}],{duration:680,delay:i*85,easing:'cubic-bezier(.19,.8,.24,1)',fill:'backwards'})
  })
 }
-lift(document.querySelectorAll('.headline small,.headline h1,.compact,.purchase,.intro'))
+lift(document.querySelectorAll('.headline h1,.headline p,.explore'))
 let current=-1,part=-1,packet=-1
 function advance(){
- const v=clamp(-story.getBoundingClientRect().top/(story.offsetHeight-stage.offsetHeight))*12.4
+ const v = Math.max(0,-story.getBoundingClientRect().top / (stage.offsetHeight*.75))
  if(current===v)return
  current=v
- $('.thread i').style.transform='scaleX('+v/12.4+')'
+ const section = v<.76?-1:v<2?0:v<6.2?1:v<11.95?2:3
+ for (const [i,link] of links.entries()) {
+  if (i===section) link.setAttribute('aria-current','location')
+  else link.removeAttribute('aria-current')
+ }
  for(let [el,a,b,c,d] of layers){
   let alpha=fade(v,a,b)*(1-fade(v,c,d))
   if(!reduced&&alpha&&revealGroups.some(q=>el.matches(q))){
    const reveal=fade(v,a,b)
-   el.querySelectorAll('h2,.reading,.roles,.routes p,#begin,.trace,.annotation').forEach((node,i)=>{
+   el.querySelectorAll('h2,.reading,.trace,.annotation').forEach((node,i)=>{
     const amount=fade(reveal,.07*i,.75+.07*i)
     node.style.transform='translateY('+((1-amount)*31)+'px)'
     node.style.opacity=amount
@@ -92,12 +71,14 @@ function advance(){
   el.style.opacity=alpha
   el.style.visibility=alpha?'visible':'hidden'
   el.inert=alpha<.45
-  if(!reduced&&alpha&&el.matches('.opening,.parts,.axon,.survey,.routes'))el.style.translate='0 '+((1-fade(v,a,b)-fade(v,c,d))*10)+'svh'
+  if(!reduced&&alpha&&el.matches('.opening,.parts,.axon,.survey'))el.style.translate='0 '+((1-fade(v,a,b)-fade(v,c,d))*10)+'svh'
  }
  if(!reduced){
-  $('.palm').style.transform='scale('+(1+.92*fade(v,0,1.1))+')'
+  $('.palm').style.transform='scale('+(1+1.15*fade(v,0,1.1))+')'
   $('.concrete').style.transform='scale('+(1+.6*fade(v,1,2.45))+')'
  }
+ scanner.update(v>.45&&v<2.15)
+ wall.update(v)
  progress[0]=clamp((v-2.27)/3.93);progress[1]=clamp((v-6.2)/5.65)
  const k=[.14,.28,.39,.52,.67].filter(x=>progress[0]>x).length
  if(part!==k){
@@ -121,4 +102,4 @@ function advance(){
  }
 }
 addEventListener('scroll',advance,{passive:true});addEventListener('resize',advance);addEventListener('pageshow',advance);advance()
-import('./model.js?v=10').then(m=>m.run(progress,mouse,reduced)).catch(console.warn)
+import('./model.js?v=17').then(m=>m.run(progress,mouse,reduced)).catch(console.warn)
