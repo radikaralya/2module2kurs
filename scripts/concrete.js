@@ -113,6 +113,7 @@ export function buildWall(canvas,reduced,sites,project) {
     const mesh = new T.InstancedMesh(geometry,material,list.length);
     list.forEach((obj,i)=>mesh.setMatrixAt(i,obj.matrix));
     scene.add(mesh);
+    return mesh;
   }
   for (let i=-5;i<=8;i++) {
     const d = i*2.35;
@@ -162,57 +163,152 @@ export function buildWall(canvas,reduced,sites,project) {
       piece(chips,random()*5.8-2.9,1.52+sign*(.19+random()*.33),17.99,r,r*.75,r*.85,.95,random(),random(),random());
     }
   }
-  // Beyond the joint the two faces frame a sunlit street. Keep the same
-  // world coordinates, concrete grain and camera through the whole crossing.
-  const street=[];
-  piece(street,0,-.25,44,78,.48,49,.92);
-  for(let i=0;i<14;i++)piece(street,0,.002,26+i*3,.095,.01,1.3,1.75);
-  for(const sign of [-1,1]){
-    piece(street,sign*5.6,.02,43,3.8,.18,47,1.05);
+  // The wall opens onto an abandoned industrial interchange. Its piers,
+  // cantilevers, trusses and wiring share a single instanced box buffer.
+  const street=[], drums=[];
+  const block=(...args)=>piece(street,...args);
+  const post=(x,d,y,h,r,shade)=>piece(drums,x,y,d,r,h,r,shade);
+  const beam=(a,b,w,shade,h=w)=>{
+    const from=new T.Vector3(a[0],a[1],-a[2]), to=new T.Vector3(b[0],b[1],-b[2]);
+    transform.position.lerpVectors(from,to,.5);
+    transform.scale.set(w,h,from.distanceTo(to));
+    transform.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),to.sub(from).normalize());
+    transform.updateMatrix();
+    street.push({matrix:transform.matrix.clone(),shade});
+  };
+  block(0,-.34,53,110,.6,68,.44);
+  // A monumental ribbed service core with an offset horizontal volume.
+  function tower(x,d,w,h,l){
+    block(x,h/2,d,w,h,l,.69);
+    const front=d-l/2;
     for(let i=0;i<5;i++){
-      const d=26+i*9, floors=3+Math.floor(random()*6);
-      const x=sign*(6.1+random()*2);
-      piece(street,x+sign*3,floors*1.23,d,6,floors*2.46,8.35,.76);
-      for(let j=0;j<floors;j++){
-        const y=j*2.46;
-        piece(street,x-sign*.45,y+.15,d,1.45,.29,8.55,1.2);
-        piece(street,x-sign*.05,y+1.29,d,.14,1.78,7.9,.12);
-        for(let k=-2;k<=2;k++)
-          piece(street,x-sign*.32,y+1.24,d+k*1.95,.72,2.4,.15,1);
+      const u=x+w*(i/5-.395);
+      block(u,h*.5,front-.22,.34,h,.62,.45);
+      block(u+.24,h*.5,front-.08,.12,h,.24,.13);
+    }
+    block(x+.28*w,h*.5,front-.64,w*.24,h+2.6,1.58,.85);
+    for(let k=0;k<6;k++){
+      const height=1+random()*5;
+      post(x+(random()-.5)*w,d,h+height/2,height,.045,.18);
+    }
+    for(let j=1;j<h/3;j++)block(x-w*.26,3*j,front-.34,w*.43,.49,.21,.08);
+  }
+  tower(-12,46,9,38,12);
+  tower(12.6,43,9.5,35,12);
+  tower(4.2,62,7.3,25,10);
+  tower(-6,72,8,36,11);
+  tower(16,75,10,42,12);
+  for(let i=-5;i<=5;i++)block(i*6,7,82,5,21+random()*36,7,.54);
+  // Exposed skeleton on the left. Missing bays let the sky through.
+  for(let i=0;i<4;i++){
+    const d=29+i*5.2;
+    for(const x of [-14,-8.4]){
+      block(x,13,d,1.21,26,1.35,.72);
+      for(let j=1;j<=6;j++){
+        const y=j*4.12;
+        block(x,y,d,1.8,.87,2,.82);
+        if(i!==3 && !(i===1 && j===3)){
+          block(x,y,d+2.6,.81,.74,5.25,.78);
+          if((i+j)%3===1)beam([x,y,d],[x,y+4.12,d+5.2],.24,.45);
+        }
+        if(x===-14)block(-11.2,y,d,5.6,.8,1,.63);
       }
     }
-    for(let i=0;i<6;i++){
-      const d=28+i*7;
-      piece(street,sign*3.94,1.77,d,.075,3.55,.075,.32);
-      piece(street,sign*3.48,3.54,d,1,.065,.065,.32);
-      piece(street,sign*3.09,3.5,d,.43,.09,.19,.68);
+  }
+  // Motor hall, suspended above the ground. Horizontal ribbon glazing.
+  block(11.9,10,32,12.7,7.5,9,.78);
+  for(const y of [6.8,11.8,13.4]){
+    block(11.65,y,32,13.43,.45,9.8,.87);
+    block(5.5,y-.53,32,.16,.51,8.85,.08);
+  }
+  for(const d of [29,35]){
+    block(8,3,d,2.4,6.6,2.25,.66);
+    beam([8,1,d],[5.3,6.6,d],.95,.58);
+  }
+  post(13.5,53,9,18,6,.86);
+  for(const y of [4,9,14,18])post(13.5,53,y,.87,6.35,.21);
+  // Elevated curve, with a second, distant crossing at a different height.
+  const ramp=t=>[6.1+21*Math.cos(t),7.4+.8*t,31+18*Math.sin(t)];
+  for(let i=0;i<42;i++){
+    const a=.27+i*.067,b=a+.067;
+    const point=(t,r,h)=>{const [x,y,d]=ramp(t);return [x+r*Math.cos(t),y+h,d+r*Math.sin(t)]};
+    beam(point(a,0,0),point(b,0,0),4.3,.67,1.13);
+    for(const side of [-1,1]){
+      beam(point(a,side*2.08,.67),point(b,side*2.08,.67),.24,.87,.32);
+      beam(point(a,side*1.41,-.67),point(b,side*1.41,-.67),.54,.35,.47);
+    }
+    if(i%9===4){
+      const [x,y,d]=ramp(a);
+      block(x,y*.5,d,1.67,y,1.52,.62);
+      for(const sign of [-1,1])beam([x,y-3,d],point(a,sign*1.72,-.56),.78,.76);
     }
   }
-  for(let i=-6;i<=6;i++){
-    const h=5+random()*16;
-    piece(street,i*5,h/2,67+random()*8,4.7,h,7,.55);
+  block(-3.3,18.3,48,31,3.8,5.8,.73);
+  block(-3.3,18.75,45.05,30,.8,.25,.08);
+  block(-4,15.9,48,28,.46,4,.28);
+  for(let i=0;i<14;i++)block(i*2-17,18.7,44.82,.15,1,.27,.54);
+  // Recessed service lights, in short broken strips along the span.
+  for(let i=0;i<31;i++){
+    const a=1.18+i*.052;
+    const [x,y,d]=ramp(a);
+    if(i%7!==0)block(x,y-.574,d,.43,.045,.08,4);
   }
-  // Fade the far skyline into morning haze. Recessed windows stay dark.
-  const facade=cement.clone();
-  facade.uniforms=cement.uniforms;
-  facade.fragmentShader=cement.fragmentShader.replace('gl_FragColor=vec4(vec3(value),1.);', `
-    float tint=shade;
-    float sun=.65+.35*dot(n,normalize(vec3(-.6,.9,.45)));
-    float shadow=smoothstep(-.2,.2,pos.x+.32*pos.z+10.-pos.y*.85);
-    if(shade<.15){
-      vec2 pane=fract(pos.zy*vec2(1.02564,.813));
-      float frame=step(.96,pane.x)+step(.94,pane.y);
-      float glass=.09+.16*fract(sin(dot(floor(pos.zy*vec2(1.02564,.813)),vec2(28.1,14.4)))*389.);
-      tint=mix(glass+.18*shade,1.,min(1.,frame));
+  block(4.69,6.55,32.48,.41,6.7,.28,.14);
+  for(const x of [4.57,4.78]){
+    for(let j=0;j<6;j++)if(j!==2)block(x,3.8+j*1.1,32.33,.047,.99,.048,4);
+  }
+  for(let j=0;j<16;j++)block(4.5,2+j*1.1,56.5,.075,.86,.06,4);
+  // Foreground pylons and sagging transmission lines.
+  for(const [x,d,h] of [[5.65,34,32],[-7.3,38,28],[19,49,41],[-16,58,39]]){
+    block(x,h/2,d,2.4,h,2.8,.76);
+    block(x-.85,h/2,d-1.42,.24,h,.18,.18);
+    for(let j=1;j<h/3;j++)block(x,3*j,d,2.52,.14,2.92,.31);
+    for(let j=0;j<3;j++)post(x+.52*j,d-1.44,h/2,h,.086,.25);
+  }
+  for(let n=0;n<8;n++){
+    const cable=u=>[-7.3+12.95*u,9.3+n*.38-4*u*(1-u)*(1.65+n*.26)+1.2*u,38-4*u+n*.12];
+    for(let j=0;j<16;j++)beam(cable(j/16),cable((j+1)/16),n%3?.025:.058,.16);
+  }
+  for(const side of [-1,1]){
+    for(let i=0;i<11;i++)block(side*2.4,.02,27+i*3,.16,.13,2.98,.49);
+    for(let i=0;i<145;i++){
+      const size=.06+random()**3*1.3;
+      block(side*(2.6+random()*5),size*.17,25+random()*22,size,.6*size,1.3*size,.4+random()*.46,random(),random(),random());
     }
-    float v=(.23+.62*grain+.21*fines)*tint*sun*(.47+.53*shadow);
-    if(pos.y<.14) v*=.65+.35*smoothstep(0.,3.,5.-abs(pos.x));
-    gl_FragColor=vec4(vec3(mix(v,.9,smoothstep(6.,53.,eyeDist))),1.);
-  `);
-  batch(street,new T.BoxGeometry(),facade);
-  batch(plates,new T.BoxGeometry(),cement);
-  batch(chips,new T.IcosahedronGeometry(1,0),cement);
-  batch(steel,new T.CylinderGeometry(1,1,1,6),cement);
+  }
+  // Deep directional shadows, formwork joints and vertical runoff stains.
+  const facade=new T.ShaderMaterial({
+    uniforms:cement.uniforms,vertexShader:cement.vertexShader,
+    fragmentShader:`
+      uniform sampler2D stone;
+      varying vec3 pos;
+      varying vec3 wallNormal;
+      varying float shade;
+      void main(){
+        vec3 n=normalize(wallNormal);
+        vec2 uv=abs(n.y)>.65?pos.xz:(abs(n.x)>.65?pos.zy:pos.xy);
+        float runoff=texture2D(stone,uv*vec2(.24,.012)).r;
+        float grit=texture2D(stone,uv*.15).r;
+        float seams=step(.987,fract(uv.x*.47))+.6*step(.987,fract(uv.y*.43));
+        float sun=max(0.,dot(n,normalize(vec3(-.72,.82,.39))));
+        float sky=smoothstep(-.4,.6,pos.x+.46*pos.y-.26*pos.z-9.);
+        float ao=.39+.61*smoothstep(-.1,5.,pos.y);
+        float surface=clamp(.65+ .54*(runoff-.5)+.82*(grit-.5)+.42*(texture2D(stone,uv*.92).r-.5)-.14*seams,.15,1.4);
+        float light=shade*surface*(.18+.48*sun+.34*sky*sun+.09*n.y)*ao;
+        if(shade>3.)light=1.;
+        float distanceToEye=length(pos-cameraPosition);
+        float haze=1.-exp(-.00072*pow(max(0.,distanceToEye-8.),2.));
+        float fog=.67+.17*smoothstep(0.,29.,pos.y);
+        gl_FragColor=vec4(vec3(mix(light,fog,haze)),1.);
+      }`
+  });
+  batch(street,new T.BoxGeometry(),facade).renderOrder=1;
+  batch(drums,new T.CylinderGeometry(1,1,1,32),facade).renderOrder=1;
+  const interior=[
+    batch(plates,new T.BoxGeometry(),cement),
+    batch(chips,new T.IcosahedronGeometry(1,0),cement),
+    batch(steel,new T.CylinderGeometry(1,1,1,6),cement)
+  ];
 
   // The floor lines are ribbons in world space with a soft fringe and a travelling pulse.
   const positions=[],params=[],indices=[];
@@ -275,7 +371,7 @@ export function buildWall(canvas,reduced,sites,project) {
         float pulse=pow(max(0.,cos(trace.z*.96-elapsed*3.1+trace.y*.42)),14.);
         float joint = smoothstep(0.,2.8,abs(trace.z-18.6));
         float light=(.5+trace.w*.55+pulse*1.63)*(.33+.67*joint);
-        gl_FragColor=vec4(vec3(1.),power*light*(1.-smoothstep(18.45,19.12,trace.z)));
+        gl_FragColor=vec4(vec3(1.),power*light*(1.-smoothstep(18.45,19.12,trace.z))*(1.-smoothstep(16.,18.3,-cameraPosition.z)));
       }`
   });
   energy.forceSinglePass=true;
@@ -323,9 +419,10 @@ export function buildWall(canvas,reduced,sites,project) {
       const align=T.MathUtils.smoothstep(exit,0,.24);
       const rise=T.MathUtils.smoothstep(exit,.45,1);
       camera.position.set((centre+pan)*(1-align),T.MathUtils.lerp(camera.position.y,1.52,align)+.23*rise,-distance-exit*9.5);
-      camera.rotation.set(camera.rotation.x*(1-align)+.17*rise,camera.rotation.y*(1-align)-.12*rise,0,'YXZ');
+      camera.rotation.set(camera.rotation.x*(1-align)+ .305*rise,camera.rotation.y*(1-align)-.035*rise,0,'YXZ');
     }
-    scene.background.setScalar(.52+.43*T.MathUtils.smoothstep(exit,.18,.52));
+    scene.background.setScalar(.52+.29*T.MathUtils.smoothstep(exit,.18,.52));
+    for(const mesh of interior)mesh.visible=exit<.74;
     renderer.render(scene,camera);
     sites.forEach(({d},i)=>{
       probe.set(axis(d),heightAt(d),-d).project(camera);

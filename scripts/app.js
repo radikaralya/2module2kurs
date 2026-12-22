@@ -127,6 +127,7 @@ function advance(){
  }
 }
 addEventListener('scroll',advance,{passive:true});addEventListener('resize',advance);addEventListener('pageshow',advance);advance()
-function loadLens(){return import('./model.js?v=20').then(m=>m.run(progress,mouse,reduced)).catch(console.warn)}
-if(location.hash || scrollY) loadLens()
-else (window.requestIdleCallback || (fn=>setTimeout(fn,240)))(loadLens,{timeout:850})
+function loadLens(){return import('./model.js?v=21').then(m=>m.run(progress,mouse,reduced)).catch(console.warn)}
+// The opening is entirely 2D. Start WebGL on the way to the scanner.
+if(scrollY || (location.hash && location.hash!=='#home'))loadLens()
+else addEventListener('scroll',loadLens,{once:true,passive:true})

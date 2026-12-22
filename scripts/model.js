@@ -1,6 +1,6 @@
-import {showcase} from './display.js?v=18'
 import * as T from './three.js'
-export function run(progress,mouse,reduce,shop=false,host=null){
+export async function run(progress,mouse,reduce,shop=false,host=null){
+ const {showcase}=shop&&!host?await import('./display.js?v=18'):{}
  const V=T.Vector3,pi=Math.PI,small=innerWidth<750
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
  renderer.setPixelRatio(Math.min(devicePixelRatio,small?1.3:1.45,Math.sqrt(2350000/(innerWidth*innerHeight))))
@@ -180,8 +180,46 @@ export function run(progress,mouse,reduce,shop=false,host=null){
     'diffuseColor.a*=1.-smoothstep(front-.42,front,depthAlong);\n#include <opaque_fragment>')
   }
  }
- const bead=new T.SphereGeometry(.031,8,6),light=new T.MeshBasicMaterial()
- if(!shop)for(let i=0;i<(small?78:128);i++){
+ // One indexed buffer per finish, with all fibres' first rings first,
+ // so a single draw range still reveals them together as the page scrolls.
+ const count=shop?0:small?78:128
+ const segments=small?120:150,sides=small?4:5
+ const vertices=(segments+1)*(sides+1),stride=sides*6
+ function makeBatch(num,material){
+  const geo=new T.BufferGeometry(),size=vertices*num
+  const indices=size>65535?new Uint32Array(segments*stride*num):new Uint16Array(segments*stride*num)
+  const positions=new Float32Array(size*3)
+  const normals=material===filament?new Float32Array(size*3):null
+  geo.setAttribute('position',new T.BufferAttribute(positions,3))
+  if(normals)geo.setAttribute('normal',new T.BufferAttribute(normals,3))
+  geo.setIndex(new T.BufferAttribute(indices,1))
+  tubes.push({geo,perRing:stride*num})
+  mesh(bundle,geo,material)
+  let written=0
+  return tube=>{
+   const offset=written*vertices
+   positions.set(tube.attributes.position.array,offset*3)
+   if(normals)normals.set(tube.attributes.normal.array,offset*3)
+   const source=tube.index.array
+   for(let j=0;j<segments;j++){
+    const start=(j*num+written)*stride
+    for(let k=0;k<stride;k++)indices[start+k]=source[j*stride+k]+offset
+   }
+   written++
+   tube.dispose()
+  }
+ }
+ const metalCount=Math.ceil(count/4)
+ const metalBatch=count&&makeBatch(metalCount,filament)
+ const wireBatch=count&&makeBatch(count-metalCount,wire)
+ const point=new T.Object3D()
+ const dots=count&&new T.InstancedMesh(new T.SphereGeometry(.031,8,6),new T.MeshBasicMaterial(),Math.ceil(count/3))
+ if(dots){
+  dots.frustumCulled=false
+  dots.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  bundle.add(dots)
+ }
+ for(let i=0;i<count;i++){
   const pts=Array.from({length:112},(_,j)=>{
    let t=j/111,v=axis(t),a=i*2.4+t*(i%3?7:-9)+.09*Math.sin(t*42+i)
    let r=(.44+i%15*.039+.115*Math.sin(t*31+i)+.052*Math.cos(t*95+i))*(.8+1.12*Math.min(1,6*t))+Math.max(0,t-.76)*29
@@ -190,10 +228,9 @@ export function run(progress,mouse,reduce,shop=false,host=null){
   const tip=tips[i*47%tips.length]
   for(let j=0;j<4;j++)pts[j].lerp(tip,(1-j/4)**2)
   let c=new T.CatmullRomCurve3(pts)
-  const geo=new T.TubeGeometry(c,165,.003+.002*(i%5),5,false)
-  tubes.push(geo)
-  mesh(bundle,geo,i%4?wire:filament)
-  if(i%3===0)sparks.push([c,mesh(bundle,bead,light)])
+  const append=i%4?wireBatch:metalBatch
+  append(new T.TubeGeometry(c,segments,.003+.002*(i%5),sides,false))
+  if(i%3===0)sparks.push(c)
  }
  const panel=host||document.querySelector("#optics")
  const leader=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -204,7 +241,7 @@ export function run(progress,mouse,reduce,shop=false,host=null){
  }
  const display=shop&&!host?showcase(scene,root,panel.parentElement,renderer):null
  const fog=new T.FogExp2(0,.044)
- let previous=0,cx=0,cy=0,pose='',active=false
+ let previous=0,lastPaint=0,cx=0,cy=0,pose='',active=false
  new IntersectionObserver(([e])=>active=e.isIntersecting).observe(panel)
  function draw(ms){
   requestAnimationFrame(draw)
@@ -220,9 +257,16 @@ export function run(progress,mouse,reduce,shop=false,host=null){
   let [p,n]=progress,step=(a,b)=>T.MathUtils.smoothstep(p,a,b)
   const extended=display?.(dt,[cx,cy],reduce)
   const landing=host?parseFloat(host.dataset.land||0):0;const state=[w,h,p,n,landing,cx.toFixed(3),cy.toFixed(3),extended,progress[2]].join()
-  if(pose===state&&(p<.65||reduce))return
+  if(pose===state){
+   if(p<.65||reduce)return
+   // Only the sparks move at rest. Keep scrolling and sent pulses at full rate.
+   if((!progress[2]||ms-progress[2]>1650)&&ms-lastPaint<32)return
+  }
+  lastPaint=ms
   pose=state
   const open=step(.69,.94),spread=1-step(.72,.93)
+  // The lens housing sits entirely behind the camera inside the nerve.
+  if(!shop)for(const part of [feet,base,handle,bezel,dome,...legs])part.visible=n<.075
   if(!extended)root.visible=true
   if(!extended)root.rotation.set((landing*.97-.97+cy*.15+.60*step(.49,.81))*(1-open),shop?0:cx*.27*(1-open),shop?cx:(step(0,.7)*.57)*(1-open))
   legs.forEach(arm=>arm.rotation.y=landing*.28-.22*T.MathUtils.smoothstep(landing,.78,1)-.47*step(.02,.16)*spread)
@@ -243,7 +287,7 @@ export function run(progress,mouse,reduce,shop=false,host=null){
    front.value=5*step(.50,.73)+49*step(.67,.92)
    bundle.position.z=tree.position.z*(1-open)
    bundle.scale.setScalar(1+(tree.scale.x-1)*(1-open))
-   for(const geo of tubes)geo.setDrawRange(0,30*Math.min(165,Math.ceil(front.value*4)+12))
+   for(const {geo,perRing} of tubes)geo.setDrawRange(0,perRing*Math.min(segments,Math.ceil(front.value*4)+12))
   }
   const t=.95*n,origin=axis(t),aspect=w/h
   weight.value=extended?0:(source.image?1:0)*.97*(1-step(.01,.32))*(1-landing)*Math.pow(Math.max(0,Math.cos(shop?cx:cx*.4)),5)
@@ -259,13 +303,20 @@ export function run(progress,mouse,reduce,shop=false,host=null){
   cam.lookAt(axis(t+.061*open))
   fog.density=.044*(1-narrow);scene.fog=shop?null:fog
   const pulse=(ms-(progress[2]||-9999))/1650
-  sparks.forEach(([curve,dot],i)=>{
-   const fired=!reduce&&pulse>=0&&pulse<=1
-   const u=fired?t+Math.min(.33,.98-t)*(1-pulse)+i*.00035:(reduce?i*.039:(i*.137+ms*.000115*(n>.5?1:-1)+10000)%1)
-   dot.position.copy(curve.getPoint(Math.min(1,u)))
-   dot.visible=.12-dot.position.z<front.value-.3
-   dot.scale.setScalar(fired?2.55:1)
-  })
+  if(bundle.visible){
+   let used=0
+   sparks.forEach((curve,i)=>{
+    const fired=!reduce&&pulse>=0&&pulse<=1
+    const u=fired?t+Math.min(.33,.98-t)*(1-pulse)+i*.00035:(reduce?i*.039:(i*.137+ms*.000115*(n>.5?1:-1)+10000)%1)
+    curve.getPoint(Math.min(1,u),point.position)
+    if(.12-point.position.z>=front.value-.3)return
+    point.scale.setScalar(fired?2.55:1)
+    point.updateMatrix()
+    dots.setMatrixAt(used++,point.matrix)
+   })
+   dots.count=used
+   dots.instanceMatrix.needsUpdate=true
+  }
   renderer.render(scene,cam)
   if(!shop && p>=.83) leader.style.opacity=0
   if(!shop && p<.83){

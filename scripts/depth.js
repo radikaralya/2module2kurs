@@ -28,7 +28,7 @@ function createWalk(story, stage, scanner, reduced) {
   let zone = -1, hold = null, drag = null, furthest = 0, render, preparing;
 
   function prepareScene() {
-    preparing = import('./concrete.js?v=20').then(module => module.buildWall(canvas, reduced,sites,project))
+    preparing = import('./concrete.js?v=21').then(module => module.buildWall(canvas, reduced,sites,project))
       .catch(error => {
         console.warn('Упрощённое отображение бетона', error);
         const flat = document.createElement('canvas');

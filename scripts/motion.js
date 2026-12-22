@@ -33,7 +33,7 @@ if(form){
   aim[1]=Math.max(companion?-.57:-2.1,Math.min(companion?.5:2.1,start[3]+dy*(companion?.007:.04)))
  }
  pane.onlostpointercapture=()=>start=null
- import('./model.js?v=18').then(m=>m.run([0,0],aim,matchMedia('(prefers-reduced-motion: reduce)').matches,true)).catch(()=>{
+ import('./model.js?v=21').then(m=>m.run([0,0],aim,matchMedia('(prefers-reduced-motion: reduce)').matches,true)).catch(()=>{
   holder.querySelector('.views').hidden=true
   holder.classList.remove('spin')
   holder.dataset.view='lens'
