@@ -48,7 +48,7 @@ function createScanner(reduced) {
   function resize() {
     width = canvas.clientWidth;
     height = canvas.clientHeight;
-    const dpr = Math.min(2, devicePixelRatio);
+    const dpr = Math.min(1.35, devicePixelRatio);
     canvas.width = width * dpr;
     canvas.height = height * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

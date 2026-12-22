@@ -66,3 +66,11 @@
 }
 @media(max-width:370px){.moves{gap:9px}.moves button,#finish{font-size:14px}.at-seam #finish{padding:12px 5px}.walk-bottom{gap:6px}.offer .buy{padding:13px}}
 @media(max-height:620px) and (orientation:portrait){.offer p{display:none}}
+.probes{position:absolute;inset:0;pointer-events:none}
+.walk .probe{position:absolute;left:0;top:0;width:104px;height:76px;margin:-28px 0 0 -52px;padding:0;display:grid;place-items:center;align-content:space-between;font:14px G;text-shadow:0 1px 4px #000,0 0 8px #000;white-space:nowrap;pointer-events:auto}
+.probe:before{content:"";width:48px;height:48px;border-radius:50%;border:1px solid #fff;background:radial-gradient(circle,#fff 3px,#0009 4px,transparent 65%);box-shadow:0 0 0 6px #ffffff30,0 0 0 7px #0006;transition:box-shadow .3s}
+.probe:hover:before,.sampled:before{box-shadow:0 0 0 4px #fff,0 0 24px #fff9}
+.walk-bottom{position:relative}
+.finding #sectionView{mask-image:none}
+@media(max-height:520px){.walk .probe{height:52px;font-size:12px;margin-top:-17px}.probe:before{width:32px;height:32px}.walk .walk-copy p{margin:2px 0;font-size:13px}.walk-bottom .hint{display:none}}
+.walk .probe.orient:before{content:'↺';display:grid;place-items:center;background:#000a;font-size:24px}

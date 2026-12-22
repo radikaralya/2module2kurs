@@ -1,9 +1,9 @@
-import {showcase} from './display.js?v=17'
+import {showcase} from './display.js?v=18'
 import * as T from './three.js'
 export function run(progress,mouse,reduce,shop=false,host=null){
  const V=T.Vector3,pi=Math.PI,small=innerWidth<750
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
- renderer.setPixelRatio(Math.min(devicePixelRatio,small?1.65:1.85))
+ renderer.setPixelRatio(Math.min(devicePixelRatio,small?1.3:1.45,Math.sqrt(2350000/(innerWidth*innerHeight))))
  const canvas=renderer.domElement,cam=new T.PerspectiveCamera(42,1,.025,110),scene=new T.Scene(),root=new T.Group()
  scene.add(root)
  const groups=Array.from({length:7},()=>{let g=new T.Group();root.add(g);return g})
@@ -134,7 +134,7 @@ export function run(progress,mouse,reduce,shop=false,host=null){
  ;[...legs,base,handle,bezel].forEach(batch)
  // Project the supplied front view in the rest pose. Each component keeps
  // its own UVs during disassembly. Off-axis views use the studio lighting.
- const source=new T.TextureLoader().load('images/lens.png',()=>{pose=''})
+ const source=new T.TextureLoader().load('images/lens.webp',()=>{pose=''})
  source.colorSpace=T.SRGBColorSpace
  const weight={value:0}
  root.updateMatrixWorld(true)
@@ -241,7 +241,8 @@ export function run(progress,mouse,reduce,shop=false,host=null){
    dot.scale.setScalar(fired?2.55:1)
   })
   renderer.render(scene,cam)
-  if(!shop){
+  if(!shop && p>=.83) leader.style.opacity=0
+  if(!shop && p<.83){
    const i=[.14,.28,.39,.52,.67].filter(a=>p>a).length
    const positions=[[1.52,-1.08,.24],[-.94,0,-.17],[0,.42,.81],[-.96,0,.2],[0,0,.92],[-.35,0,.21]]
    const target=[feet,base,handle,bezel,dome,tree][i].localToWorld(new V(...positions[i])).project(cam)

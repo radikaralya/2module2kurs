@@ -15,12 +15,12 @@ function createWalk(story, stage, scanner, reduced) {
   const camera = {distance: 0, yaw: 0, pitch: 0, side: 0, entry: 0};
   const aim = {...camera};
   const pages = () => Math.max(1, story.offsetHeight - stage.offsetHeight - entrance.offsetTop);
-  let frame = 0, previous = 0, elapsed = 0, timeLeft = 60;
-  let active = false, running = false, complete = false, observed = false;
+  let lastPaint=-100, frame = 0, previous = 0, elapsed = 0, timeLeft = 60;
+  let active = false, running = false, complete = false;
   let zone = -1, hold = null, drag = null, furthest = 0, render, preparing;
 
   function prepareScene() {
-    preparing = import('./concrete.js?v=17').then(module => module.buildWall(canvas, reduced))
+    preparing = import('./concrete.js?v=18').then(module => module.buildWall(canvas, reduced,sites,project))
       .catch(error => {
         console.warn('Упрощённое отображение бетона', error);
         const flat = document.createElement('canvas');
@@ -42,6 +42,7 @@ function createWalk(story, stage, scanner, reduced) {
             ctx.strokeStyle = 'rgba(255,255,255,'+(.34-i*.011)+')';
             ctx.strokeRect(-size,-size*.7,size*2,size*1.4);
           }
+          sites.forEach((s,i)=>project(i,w*.5,h*.56,s.d-view.distance*15.65,i===zone));
           ctx.rotate(-Math.PI/2);
           ctx.translate(-h*(.86-view.distance*.34),-w*.45);
           drawSection(ctx,h*1.28,w*.9,false,reduced?0:time/1000);
@@ -60,27 +61,79 @@ function createWalk(story, stage, scanner, reduced) {
     hold = drag = null;
   }
 
+  // Distances correspond to the three constrictions of the ribbon in concrete.js.
+  const sites=[
+    {d:4.5,name:'Основание',level:'Слабое',note:'Линии далеко друг от друга. Нагрузка распределена по широкой полосе.'},
+    {d:10,name:'Под опорой',level:'Среднее',note:'Под опорой линии сходятся. Та же нагрузка приходится на меньшую площадь.'},
+    {d:18.55,name:'Стык плит',level:'Сильное',note:'Плиты давят друг на друга на узкой кромке. Её стоит осмотреть первой.'}
+  ];
+  const readings=new Set();
+  const probes=box.querySelector('.probes');
+  function describe(heading,description){
+    title.textContent=heading;
+    copy.textContent=description;
+    if(!reduced)title.parentNode.animate([{opacity:.3,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:320});
+  }
+  sites.forEach((site,i)=>{
+    const b=site.button=document.createElement('button');
+    b.className='probe';
+    b.hidden=true;
+    b.setAttribute('aria-label','Измерить сжатие — '+site.name);
+    b.textContent='Измерить';
+    b.onclick=()=>{
+      if(!running)return;
+      if(site.outside){
+        aim.yaw=aim.pitch=aim.side=0;
+        go([0,.36,1][i]);
+        return;
+      }
+      readings.add(i);
+      b.classList.add('sampled');
+      b.textContent=site.name;
+      describe(site.level+' сжатие',site.note);
+      finish.textContent='Итог';
+      if(!reduced)b.animate([{scale:1.28},{scale:1}],{duration:450});
+    };
+    probes.append(b);
+  });
+  function project(i,x,y,gap,visible){
+    const b=sites[i].button;
+    const show=i===zone;
+    const out=!visible || gap<1.3 || x<55 || x>innerWidth-55 || y<innerHeight*.33 || y>innerHeight*.71;
+    if(show && out){x=innerWidth*.5;y=innerHeight*.54;}
+    if(show && out!==sites[i].outside){
+      sites[i].outside=out;
+      b.classList.toggle('orient',out);
+      b.textContent=out?'К замеру':readings.has(i)?sites[i].name:'Измерить';
+      b.setAttribute('aria-label',(out?'Вернуться к замеру — ':'Измерить сжатие — ')+sites[i].name);
+    }
+    if(b.hidden===show)b.hidden=!show;
+    if(show)b.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0)';
+  }
   function readZone(position) {
-    const next = position >= .88 ? 2 : position > .32 ? 1 : 0;
-    if (next === zone) return;
-    zone = next;
-    if (zone === 2) observed = true;
-    const descriptions = [
-      ['Внутри бетона','Идите вдоль светлых линий. Они показывают, как проходит нагрузка.'],
-      ['Линии сближаются','Пройдите чуть дальше, к узкому участку между плитами.'],
-      ['Здесь бетон сжат сильнее','У стыка плит нагрузка сосредоточена на узком участке.']
+    const next=position<.14?0:position<.50?1:2;
+    if(next===zone)return;
+    zone=next;
+    const descriptions=[
+      ['Внутри бетона','Светлые линии показывают нагрузку. Нажмите на круг, чтобы измерить сжатие.'],
+      ['Под опорой','Чем ближе линии, тем сильнее сжатие. Нажмите на круг и сравните замеры.'],
+      ['Стык плит','Здесь линии сходятся в одну нить. Измерьте сжатие на стыке плит.']
     ];
-    [title.textContent,copy.textContent] = descriptions[zone];
-    finish.textContent = observed ? 'Посмотреть итог' : 'Завершить';
+    const s=sites[next];
+    if(readings.has(next))describe(s.level+' сжатие',s.note);
+    else describe(...descriptions[next]);
+    finish.textContent=readings.size?'Итог':'Завершить';
     box.classList.toggle('at-seam',zone===2);
-    if (!reduced) title.parentNode.animate([{opacity:.15,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:420});
   }
 
   function reset() {
     release();
     elapsed = furthest = timeLeft = 0;
     zone = -1;
-    running = observed = complete = false;
+    running = complete = false;
+    readings.clear();
+    for(const s of sites)s.outside=null;
+    sites.forEach(({button})=>{button.classList.remove('sampled','orient');button.textContent='Измерить';});
     aim.yaw = aim.pitch = aim.side = 0;
     stage.classList.remove('finished');
     report.hidden = true;
@@ -98,7 +151,21 @@ function createWalk(story, stage, scanner, reduced) {
     plot.height = height * ratio;
     const ctx = plot.getContext('2d');
     ctx.scale(ratio,ratio);
-    const showSeam = observed || scanner.compressed;
+    if(readings.size){
+      const size=Math.max(11,Math.min(15,height*.19,width/25));
+      ctx.font=size+'px G, sans-serif';
+      ctx.textBaseline='middle';
+      sites.forEach(({name,level},i)=>{
+        const y=height*(i+.5)/3,seen=readings.has(i);
+        ctx.fillStyle=seen?'white':'#aaa';
+        ctx.fillText(name,0,y);
+        ctx.fillText(seen?level:'Нет замера',width*.68,y);
+        for(let j=0;j<(seen?[4,9,18][i]:1);j++)ctx.fillRect(width*.32+j*width*.016,y-size*.5,2,size);
+      });
+      plot.setAttribute('aria-label',sites.map((s,i)=>s.name+' — '+(readings.has(i)?s.level:'нет замера')).join('. '));
+      return;
+    }
+    const showSeam = scanner.compressed || furthest>.87;
     const viewed = Math.min(furthest,.86);
     const length = showSeam ? width : width/(.34+.26*viewed);
     drawSection(ctx, length, height, showSeam, 0);
@@ -111,8 +178,14 @@ function createWalk(story, stage, scanner, reduced) {
     complete = true;
     release();
     const text = report.querySelector('.finding p');
-    if (observed) {
-      text.textContent = 'Снаружи стена выглядит ровной. Внутри линии сходятся у стыка плит. Там бетон сжат сильнее.';
+    if (readings.size) {
+      text.textContent = [
+        'У основания нагрузка распределена равномерно. Для сравнения измерьте сжатие под опорой и у стыка плит.',
+        'Под опорой нагрузка сосредоточена на узкой полосе. Сравните её со стыком плит, чтобы выбрать место для осмотра.',
+        'В первую очередь стоит осмотреть стык плит. Здесь нагрузка сосредоточена на кромке. Само сжатие ещё не означает повреждение.'
+      ][Math.max(...readings)];
+    } else if (furthest>.87) {
+      text.textContent='У стыка линии сошлись в узкую полосу. Чтобы сравнить сжатие, пройдите ещё раз и нажимайте на круги.';
     } else if (scanner.compressed) {
       text.textContent = 'На поверхности сканер показал участок с плотными линиями. Кругом отмечено это место сжатия.';
     } else if (furthest > .32) {
@@ -185,7 +258,7 @@ function createWalk(story, stage, scanner, reduced) {
         clock.textContent = seconds === 60 ? '1:00' : '0:' + String(seconds).padStart(2,'0');
       }
       if (!seconds) return end();
-      const direction = (hold?.direction || 0) + Number(pressed.has('KeyW') || pressed.has('ArrowUp')) - Number(pressed.has('KeyS') || pressed.has('ArrowDown'));
+      const direction = (hold && now-hold.since>220 ? hold.direction : 0) + Number(pressed.has('KeyW') || pressed.has('ArrowUp')) - Number(pressed.has('KeyS') || pressed.has('ArrowDown'));
       if (direction && !box.inert) go(aim.distance + dt * direction * .19);
       const side = Number(pressed.has('KeyD')) - Number(pressed.has('KeyA'));
       const turn = Number(pressed.has('ArrowRight')) - Number(pressed.has('ArrowLeft'));
@@ -202,14 +275,18 @@ function createWalk(story, stage, scanner, reduced) {
       furthest = Math.max(furthest,camera.distance);
       readZone(camera.distance);
     }
-    render?.(camera,now);
+    const moving=Object.keys(aim).some(k=>Math.abs(camera[k]-aim[k])>.0001);
+    if(moving || reduced || now-lastPaint>40){
+      render?.(camera,now);
+      lastPaint=now;
+    }
     if (running || !reduced) requestFrame();
   }
 
   for (const button of box.querySelectorAll('[data-dir]')) {
     button.onpointerdown = e => {
       button.setPointerCapture(e.pointerId);
-      hold = {direction:Number(button.dataset.dir),start:aim.distance};
+      hold = {since:performance.now(),direction:Number(button.dataset.dir),start:aim.distance};
     };
     button.onpointerup = () => {
       if (hold && Math.abs(aim.distance-hold.start)<.08) go(hold.start+hold.direction*.14);

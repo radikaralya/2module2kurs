@@ -1,6 +1,6 @@
-@font-face{font-family:O;src:url(../fonts/os.ttf);font-display:swap}
-@font-face{font-family:G;src:url(../fonts/go.ttf);font-display:swap}
-@font-face{font-family:M;src:url(../fonts/IBMPlexMono.ttf);font-display:swap}
+@font-face{font-family:O;src:url(../fonts/os.woff2);font-display:swap}
+@font-face{font-family:G;src:url(../fonts/go.woff2);font-display:swap}
+@font-face{font-family:M;src:url(../fonts/IBMPlexMono.woff2);font-display:swap}
 :root {
   color-scheme:dark;
   --edge:clamp(20px,5vw,110px);
@@ -52,9 +52,9 @@ footer a{text-decoration:underline;text-underline-offset:3px}
 }
 .paper,.mist{position:fixed;inset:0;pointer-events:none;overflow:clip}
 .paper{z-index:-1;opacity:.76}
-.paper i,.paper b{position:absolute;inset:-15%;background:url(../images/grain.png) 28.65% 91.6% / 163.1% 300% no-repeat;filter:contrast(1.3) blur(4px);opacity:.2;animation:drift 27s ease-in-out infinite alternate}
+.paper i,.paper b{position:absolute;inset:-15%;background:url(../images/grain.webp) 28.65% 91.6% / 163.1% 300% no-repeat;filter:contrast(1.3) blur(4px);opacity:.2;animation:drift 27s ease-in-out infinite alternate}
 .paper b{inset:-20% -15%;opacity:.14;background-size:186% 219%;background-position:32.12% 14.6%;filter:contrast(1.5) blur(6px);mask-image:radial-gradient(ellipse,#000 5%,transparent 72%);animation-duration:19s;animation-direction:alternate-reverse}
-.paper:after{content:'';position:absolute;inset:0;background:url(../images/photo4.jpg) center/cover;filter:grayscale(1) contrast(2);mix-blend-mode:screen;opacity:.07}
+.paper:after{content:'';position:absolute;inset:0;background:url(../images/photo4.webp) center/cover;filter:grayscale(1) contrast(2);mix-blend-mode:screen;opacity:.07}
 @keyframes drift{from{transform:translate(-8%,-10%) scale(1.07) rotate(-5deg)}50%{transform:translate(5%,3%) scale(1.19,1.08) skewX(6deg)}to{transform:translate(10%,9%) scale(1.1) rotate(7deg)}}
 .mist{width:100%;height:100%;z-index:5;mix-blend-mode:screen}
 .original,.diagram img{position:absolute;object-fit:contain;pointer-events:none;filter:contrast(1.34) brightness(1.45);mix-blend-mode:screen;mask-image:radial-gradient(ellipse,#000 66%,transparent 96%)}
@@ -64,7 +64,7 @@ footer a{text-decoration:underline;text-underline-offset:3px}
 @keyframes turn{to{transform:rotate(360deg)}}
 #optics{position:absolute;isolation:isolate}
 #optics canvas,.fallback{position:absolute;inset:0;pointer-events:none}
-.fallback{background:url(../images/lens.png) center/contain no-repeat;mix-blend-mode:lighten;opacity:.55}
+.fallback{background:url(../images/lens.webp) center/contain no-repeat;mix-blend-mode:lighten;opacity:.55}
 @media(max-width:1070px){header nav{gap:1.55vw;font-size:14px}header{gap:1.8vw}}
 @media(max-width:850px){
   header{gap:10px;font-size:14px;padding-block:12px}

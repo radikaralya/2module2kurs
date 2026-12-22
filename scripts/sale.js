@@ -58,7 +58,7 @@ $('.viewbag').onclick=()=>location.hash='cart'
 function drawBag(){
  $('#rows').innerHTML=Object.keys(kits).filter(k=>counts[k]).map(k=>{
   const item=kits[k],n=counts[k]
-  return '<div class="item" data-item="'+k+'"><img class="original" src="images/lens.png" alt=""><div><small>'+item.use+'</small><h2>'+item.name+'</h2><p>'+money(item.price)+' за комплект</p></div><div class="counter"><button data-delta="-1" aria-label="Уменьшить количество, '+item.name+'" '+(n===1?'disabled':'')+'>−</button><output>'+n+'</output><button data-delta="1" aria-label="Увеличить количество, '+item.name+'" '+(n===9?'disabled':'')+'>+</button></div><div class="subtotal">'+money(n*item.price)+'<button data-remove aria-label="Убрать комплект '+item.name+'">Убрать</button></div></div>'
+  return '<div class="item" data-item="'+k+'"><img class="original" src="images/lens.webp" alt=""><div><small>'+item.use+'</small><h2>'+item.name+'</h2><p>'+money(item.price)+' за комплект</p></div><div class="counter"><button data-delta="-1" aria-label="Уменьшить количество, '+item.name+'" '+(n===1?'disabled':'')+'>−</button><output>'+n+'</output><button data-delta="1" aria-label="Увеличить количество, '+item.name+'" '+(n===9?'disabled':'')+'>+</button></div><div class="subtotal">'+money(n*item.price)+'<button data-remove aria-label="Убрать комплект '+item.name+'">Убрать</button></div></div>'
  }).join('')||'<p class="empty">В корзине пока нет линзы</p><a href="order.html" class="buy">К комплектам <b>↗</b></a>'
  $('#bill').hidden=!count()
  $('#sum').textContent=money(price())

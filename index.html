@@ -4,16 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070707">
+  <link rel="icon" type="image/svg+xml" href="eye.svg">
   <title>У стен есть глаза — Анастасия Сим</title>
   <meta name="description" content="На минуту поменяйтесь зрением со стеной. Пройдите вдоль световых линий внутри бетона и увидьте, где он сжат сильнее.">
-  <link rel="stylesheet" href="stylesheets/style.css?v=17">
-  <link rel="stylesheet" href="stylesheets/film.css?v=17">
-  <link rel="stylesheet" href="stylesheets/shift.css?v=17">
+  <link rel="stylesheet" href="stylesheets/style.css?v=18">
+  <link rel="stylesheet" href="stylesheets/film.css?v=18">
+  <link rel="stylesheet" href="stylesheets/shift.css?v=18">
   <script defer src="scripts/lenis.js"></script>
-  <script defer src="scripts/motion.js?v=17"></script>
-  <script defer src="scripts/scanner.js?v=17"></script>
-  <script defer src="scripts/depth.js?v=17"></script>
-  <script defer src="scripts/app.js?v=17"></script>
+  <script defer src="scripts/motion.js?v=18"></script>
+  <script defer src="scripts/scanner.js?v=18"></script>
+  <script defer src="scripts/depth.js?v=18"></script>
+  <script defer src="scripts/app.js?v=18"></script>
 </head>
 <body>
 <header>
@@ -37,7 +38,7 @@
       <div class="scope"></div>
       <div class="grip">
         <div class="wirehand"></div>
-        <img class="original" src="images/lens.png" alt="" fetchpriority="high">
+        <img class="original" src="images/lens.webp" alt="" fetchpriority="high">
         <div class="thumb"></div>
       </div>
     </div>
@@ -69,8 +70,9 @@
     <div class="walk" tabindex="-1" aria-label="Прогулка внутри бетона">
       <div class="walk-copy" aria-live="polite">
         <h2>Внутри бетона</h2>
-        <p>Идите вдоль светлых линий. Они показывают, как проходит нагрузка.</p>
+        <p>Линии показывают нагрузку. Нажмите на круг, чтобы измерить сжатие.</p>
       </div>
+      <div class="probes" aria-label="Замеры сжатия"></div>
       <time role="timer" aria-label="Осталось времени">1:00</time>
       <div class="walk-bottom">
         <div class="steer">
@@ -78,7 +80,7 @@
             <button data-dir="-1"><span aria-hidden="true">↓</span> Назад</button>
             <button data-dir="1"><span aria-hidden="true">↑</span> Вперёд</button>
           </div>
-          <p class="hint">Листайте, чтобы идти. Потяните в сторону, чтобы осмотреться.</p>
+          <p class="hint">Листайте, чтобы идти. Тяните в сторону, чтобы осмотреться.</p>
         </div>
         <button id="finish">Завершить</button>
       </div>
@@ -90,7 +92,7 @@
         <p></p>
       </div>
       <div class="return-lens">
-        <img class="original" src="images/lens.png" alt="Линза Параллакс">
+        <img class="original" src="images/lens.webp" alt="Линза Параллакс">
       </div>
       <div class="offer">
         <h3>Линза «Параллакс»</h3>

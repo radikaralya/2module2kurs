@@ -51,6 +51,7 @@ let current=-1,part=-1,packet=-1
 function advance(){
  const v = Math.max(0,-story.getBoundingClientRect().top / (stage.offsetHeight*.75))
  if(current===v)return
+ if(v>=12.4 && current>=12.4){current=v;wall.update(v);return}
  current=v
  const section = v<.76?-1:v<2?0:v<6.2?1:v<11.95?2:3
  for (const [i,link] of links.entries()) {
@@ -102,4 +103,6 @@ function advance(){
  }
 }
 addEventListener('scroll',advance,{passive:true});addEventListener('resize',advance);addEventListener('pageshow',advance);advance()
-import('./model.js?v=17').then(m=>m.run(progress,mouse,reduced)).catch(console.warn)
+function loadLens(){return import('./model.js?v=18').then(m=>m.run(progress,mouse,reduced)).catch(console.warn)}
+if(location.hash || scrollY) loadLens()
+else (window.requestIdleCallback || (fn=>setTimeout(fn,240)))(loadLens,{timeout:850})

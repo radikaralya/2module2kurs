@@ -2,7 +2,7 @@ import * as T from './three.js';
 
 // A seamless relief tile. Both the broken faces and the formwork use the same aggregate.
 function mineral(random) {
-  const size = 512;
+  const size = 256;
   const tile = new Float32Array(size*size);
   for (let cells=4; cells<=size; cells*=2) {
     const grid = Float32Array.from({length:cells*cells},()=>random()-.5);
@@ -18,7 +18,7 @@ function mineral(random) {
       }
     }
   }
-  for (let k=0;k<4700;k++) {
+  for (let k=0;k<1200;k++) {
     const cx = Math.floor(random()*size), cy = Math.floor(random()*size);
     const r = 1+Math.floor(random()**7*5);
     for(let i=-r;i<=r;i++) for(let j=-r;j<=r;j++) {
@@ -37,8 +37,8 @@ function mineral(random) {
   return map;
 }
 
-export function buildWall(canvas,reduced) {
-  const renderer = new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+export function buildWall(canvas,reduced,sites,project) {
+  const renderer = new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(67,1,.045,76);
   const low = innerWidth<780;
@@ -48,7 +48,7 @@ export function buildWall(canvas,reduced) {
   const axis = d => 1.18*Math.sin(d*.39)*Math.sin(Math.max(0,Math.min(1,d/18))*pi);
   const elapsed = {value:0}, entry = {value:0};
   scene.background = new T.Color(0x989898);
-  renderer.setPixelRatio(Math.min(devicePixelRatio,low?1.35:1.55));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,low?1.22:1.25,Math.sqrt(1800000/(innerWidth*innerHeight))));
 
   const cement = new T.ShaderMaterial({
     uniforms:{stone:{value:mineral(random)}},
@@ -138,13 +138,13 @@ export function buildWall(canvas,reduced) {
         piece(plates,sx-side*.19,4.32,d,1.05,.64,.8,1.14);
         for(let j=0;j<4;j++)piece(steel,sx-side*.31,2.13,d-.24+.16*j,.015,4.9,.015,.42);
       }
-      for(let j=0;j<(low?22:47);j++){
+      for(let j=0;j<(low?14:28);j++){
         const s=.03+random()**3*.47;
         const px=x+side*(1.35+random()*1.26);
         piece(chips,px,random()*.21-.06,d+random()*2.36,s,s*random(),s*.84,.35+random()*.95,random(),random(),random());
       }
       // A ragged inner surface between the slabs.
-      for(let j=0;j<(low?16:31);j++) {
+      for(let j=0;j<(low?12:22);j++) {
         const h=.14+random()**2*.79;
         piece(chips,x+side*(2.74+random()*.71),random()*5.4-.2,d+random()*2,h,h*.91,h*1.6,.68+random()*.45,random(),random(),random());
       }
@@ -168,18 +168,21 @@ export function buildWall(canvas,reduced) {
 
   // The floor lines are ribbons in world space with a soft fringe and a travelling pulse.
   const positions=[],params=[],indices=[];
-  const strands=43, steps=210;
+  const strands=31, steps=164;
+  const heightAt=d=>.18+1.34*Math.exp(-.085*(18.6-d)**2);
+  const probe=new T.Vector3();
   for(let i=0;i<strands;i++){
     const u=(i-(strands-1)/2)/((strands-1)/2);
     const phase=random()*pi*2;
     const a=1.5+random()*2;
     for(let j=0;j<=steps;j++){
-      const d=-9+38*j/steps;
+      const d=-7+27*j/steps;
       const fromJoint=Math.abs(18.6-d);
       const spread=1-Math.exp(-.145*fromJoint*fromJoint);
       const pinched=1-Math.exp(-.019*fromJoint*fromJoint);
-      const x=axis(d)+u*(.078+pinched*1.48)+(.046*Math.sin(phase+d*.72)+.014*Math.cos(d*a+phase))*spread;
-      const y=.18+1.34*Math.exp(-.085*fromJoint*fromJoint)+spread*(.065*Math.sin(phase+d*1.28)+.18*u*u+.035*Math.cos(phase+d*.45));
+      const squeeze=.32*Math.exp(-((d-sites[0].d)**2))+.72*Math.exp(-((d-sites[1].d)**2)*.7);
+      const x=axis(d)+u*(.078+pinched*1.48)*(1-squeeze)+(.046*Math.sin(phase+d*.72)+.014*Math.cos(d*a+phase))*spread;
+      const y=heightAt(d)+spread*(.065*Math.sin(phase+d*1.28)+.18*u*u+.035*Math.cos(phase+d*.45));
       const k=positions.length/3;
       for(const wing of [-1,1]) {
         positions.push(x,y,-d);
@@ -227,6 +230,7 @@ export function buildWall(canvas,reduced) {
         gl_FragColor=vec4(vec3(1.),power*light);
       }`
   });
+  energy.forceSinglePass=true;
   scene.add(new T.Mesh(stream,energy));
 
   const specks=new T.BufferGeometry();
@@ -267,5 +271,9 @@ export function buildWall(canvas,reduced) {
     camera.position.set(centre+pan,1.47+.16*lift+bob+1.05*(1-state.entry),-distance);
     camera.rotation.set(-.159+.122*lift-state.pitch,-Math.atan2(look,4.75)-state.yaw,0,'YXZ');
     renderer.render(scene,camera);
+    sites.forEach(({d},i)=>{
+      probe.set(axis(d),heightAt(d),-d).project(camera);
+      project(i,(1+probe.x)*.5*w,(1-probe.y)*.5*h,d-distance,probe.z<1&&probe.z>0);
+    });
   };
 }
