@@ -275,7 +275,7 @@ export function buildWall(canvas,reduced,sites,project) {
         float pulse=pow(max(0.,cos(trace.z*.96-elapsed*3.1+trace.y*.42)),14.);
         float joint = smoothstep(0.,2.8,abs(trace.z-18.6));
         float light=(.5+trace.w*.55+pulse*1.63)*(.33+.67*joint);
-        gl_FragColor=vec4(vec3(1.),power*light);
+        gl_FragColor=vec4(vec3(1.),power*light*(1.-smoothstep(18.45,19.12,trace.z)));
       }`
   });
   energy.forceSinglePass=true;
@@ -322,8 +322,8 @@ export function buildWall(canvas,reduced,sites,project) {
     if(exit>0){
       const align=T.MathUtils.smoothstep(exit,0,.24);
       const rise=T.MathUtils.smoothstep(exit,.45,1);
-      camera.position.set(0,T.MathUtils.lerp(1.63+bob,1.52,align)+.23*rise,-15.65-exit*9.5);
-      camera.rotation.set(-.037*(1-align)+.17*rise,-.12*rise,0,'YXZ');
+      camera.position.set((centre+pan)*(1-align),T.MathUtils.lerp(camera.position.y,1.52,align)+.23*rise,-distance-exit*9.5);
+      camera.rotation.set(camera.rotation.x*(1-align)+.17*rise,camera.rotation.y*(1-align)-.12*rise,0,'YXZ');
     }
     scene.background.setScalar(.52+.43*T.MathUtils.smoothstep(exit,.18,.52));
     renderer.render(scene,camera);

@@ -7,7 +7,7 @@ const layers=[
  ['.concrete',0,1.02,1.35,2.52],['.survey',.44,.94,1.43,1.96],
  ['#scanField',.45,.95,1.55,2.15],['#optics',1.45,2.27,10.95,12.24],
  ['.parts',1.76,2.16,5.56,6.12],['.axon',5.95,6.46,10.6,11.3],
- ['#world',10.72,11.86,18,19],['.walk',11.85,12.39,18,19]
+ ['#world',10.72,11.86,21,22],['.walk',11.85,12.39,21,22]
 ].map(([q,...t])=>[$(q),...t])
 const captions=[
  ['Опоры','Четыре лапы цепляются за неровности бетона.'],
@@ -18,10 +18,10 @@ const captions=[
  ['Волокна','Собирают давление в световой сигнал.']
 ]
 const messages=[
- ['Зрительный нерв','Сигнал идёт по волокнам к глазу.'],
+ ['Зрительный нерв','Линза переводит сжатие бетона в свет. Отправьте сигнал, чтобы увидеть показание сканера.'],
  ['Входящий сигнал','Чем сильнее сжатие, тем плотнее линии.'],
  ['Обратный сигнал','Стена получает ваш взгляд.'],
- ['Минута обмена','Внутри стены сравните сжатие бетона в трёх точках. Через минуту связь прервётся.']
+ ['Минута обмена','Внутри стены сравните сжатие бетона в трёх точках. На замеры есть минута.']
 ]
 const scanner = createScanner(reduced)
 const wall = createWalk(story, stage, scanner.stats, reduced)
@@ -33,21 +33,32 @@ stage.onpointermove=e=>{mouse[0]=e.clientX/innerWidth-.5;mouse[1]=e.clientY/inne
  }
 }
 const pulse=$('#pulse')
-let sending=false
+const signal=$('.signal')
+let receipt
+function clearSignal(){
+ clearTimeout(receipt)
+ signal.replaceChildren()
+ pulse.disabled=false
+ progress[2]=0
+}
 pulse.onclick=()=>{
- if(sending)return
- sending=true
+ const {seen,level=1}=scanner.stats
+ const result=['Слабое сжатие','Среднее сжатие','Сильное сжатие'][level]
+ const detail=['Линии далеко друг от друга.','Линии сближаются.','Линии почти слились.'][level]
+ const caption=document.createElement('small')
+ const reading=document.createElement('strong')
+ const explain=document.createElement('span')
+ caption.textContent=seen?'Последняя точка сканера':'Пример сигнала'
+ reading.textContent='Сигнал идёт к глазу'
+ signal.replaceChildren(caption,reading)
+ pulse.disabled=true
  progress[2]=performance.now()
- pulse.textContent='Сигнал идёт от стены к глазу'
- const here=scrollY
- setTimeout(()=>{
-  sending=false
-  pulse.textContent='Пройти по нерву в стену ↓'
-  // Don't pull a reader back after they scrolled or used the menu.
-  if(Math.abs(scrollY-here)>8||document.hidden||$('header.open'))return
-  const target=$('#terms')
-  if(window.glide)glide.scrollTo(target,{duration:2.4,easing:t=>t*t*(3-2*t)})
-  else target.scrollIntoView()
+ receipt=setTimeout(()=>{
+  reading.textContent=result
+  explain.textContent=detail
+  signal.append(explain)
+  pulse.disabled=false
+  if(!reduced)signal.animate([{opacity:.4,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:320})
  },reduced?0:1650)
 }
 const revealGroups=['.survey','.parts','.axon']
@@ -65,6 +76,7 @@ function advance(){
  if(current===v)return
  if(v>=12.4 && current>=12.4){current=v;wall.update(v);return}
  current=v
+ if(progress[2] && (v<5.95 || v>11.3))clearSignal()
  const section = v<.76?-1:v<2?0:v<6.2?1:v<11.95?2:3
  for (const [i,link] of links.entries()) {
   if (i===section) link.setAttribute('aria-current','location')
@@ -115,6 +127,6 @@ function advance(){
  }
 }
 addEventListener('scroll',advance,{passive:true});addEventListener('resize',advance);addEventListener('pageshow',advance);advance()
-function loadLens(){return import('./model.js?v=19').then(m=>m.run(progress,mouse,reduced)).catch(console.warn)}
+function loadLens(){return import('./model.js?v=20').then(m=>m.run(progress,mouse,reduced)).catch(console.warn)}
 if(location.hash || scrollY) loadLens()
 else (window.requestIdleCallback || (fn=>setTimeout(fn,240)))(loadLens,{timeout:850})

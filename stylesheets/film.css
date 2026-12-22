@@ -1,5 +1,5 @@
 /* One continuous scroll. Each story unit before the wall occupies 75svh. */
-#home{height:1330svh;position:relative}
+#home{height:1510svh;position:relative}
 #home>div[id]{position:absolute;width:1px;height:1px}
 #scan{top:82.5svh}
 #device{top:173svh}
@@ -103,4 +103,26 @@
   .survey{gap:4svh;padding-top:18svh}
   .scan-heading,.reading{max-width:36vw}
   .reading output{font-size:17px}
+}
+
+.impulse{display:grid;justify-items:end;gap:7px;text-align:right}
+.impulse>span{font:14px/1.35 G;color:#eee}
+.impulse #pulse{border-bottom:1px solid currentColor}
+.impulse #pulse:disabled{opacity:.55}
+.signal:not(:empty){text-align:left;background:#080808e8;border-left:1px solid #fff;padding:14px 20px;min-width:255px;margin-bottom:12px}
+.signal small{font:12px M;margin:0 0 8px}
+.signal strong{display:block;font:500 21px/1.25 G}
+.signal span{display:block;font:15px G;margin-top:5px}
+@media(max-width:850px) and (orientation:portrait){
+ .impulse{justify-items:start;text-align:left}
+ .signal:not(:empty){margin-bottom:0}
+ .trace p{margin:6px 0}
+}
+@media(max-height:550px){
+ .axon{padding-block:65px 16px}
+ .trace svg{height:30px}
+ .trace p{font-size:14px;margin:4px 0}
+ .impulse{gap:4px}
+ .impulse>span{font-size:12px}
+ .signal:not(:empty){padding:8px 12px;min-width:210px;margin:0}
 }

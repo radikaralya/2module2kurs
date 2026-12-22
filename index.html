@@ -8,13 +8,13 @@
   <title>У стен есть глаза — Анастасия Сим</title>
   <meta name="description" content="На минуту поменяйтесь зрением со стеной. Пройдите вдоль световых линий внутри бетона и увидьте, где он сжат сильнее.">
   <link rel="stylesheet" href="stylesheets/style.css?v=18">
-  <link rel="stylesheet" href="stylesheets/film.css?v=18">
-  <link rel="stylesheet" href="stylesheets/shift.css?v=19">
+  <link rel="stylesheet" href="stylesheets/film.css?v=20">
+  <link rel="stylesheet" href="stylesheets/shift.css?v=20">
   <script defer src="scripts/lenis.js"></script>
   <script defer src="scripts/motion.js?v=19"></script>
-  <script defer src="scripts/scanner.js?v=18"></script>
-  <script defer src="scripts/depth.js?v=19"></script>
-  <script defer src="scripts/app.js?v=19"></script>
+  <script defer src="scripts/scanner.js?v=20"></script>
+  <script defer src="scripts/depth.js?v=20"></script>
+  <script defer src="scripts/app.js?v=20"></script>
 </head>
 <body>
 <header>
@@ -66,14 +66,21 @@
       </div>
     </div>
     <div class="parts"><h2>Устройство<br>линзы</h2><div class="annotation"><small></small><strong></strong><p></p><a href="#nerve">К зрительному нерву</a></div></div>
-    <div class="axon"><div class="trace"><small></small><h2></h2><svg viewBox="0 0 300 44" aria-hidden="true"><path/></svg><p></p></div><button id="pulse" aria-live="polite">Пройти по нерву в стену ↓</button></div>
+    <div class="axon">
+      <div class="trace"><small></small><h2></h2><svg viewBox="0 0 300 44" aria-hidden="true"><path/></svg><p></p></div>
+      <div class="impulse">
+        <div class="signal" role="status" aria-atomic="true"></div>
+        <button id="pulse">Послать импульс</button>
+        <span>Листайте дальше, чтобы войти в стену ↓</span>
+      </div>
+    </div>
     <div class="walk" tabindex="-1" aria-label="Прогулка внутри бетона">
       <div class="walk-copy" aria-live="polite">
         <h2>Внутри бетона</h2>
         <p>Линии показывают нагрузку. Нажмите на круг, чтобы измерить сжатие бетона.</p>
       </div>
       <div class="probes" aria-label="Замеры сжатия"></div>
-      <div class="countdown"><span>До выхода</span><time role="timer" aria-label="Осталось времени">1:00</time><span id="tally">Замеры 0 / 3</span></div>
+      <div class="countdown"><span>На замеры</span><time role="timer" aria-label="Осталось времени на замеры">1:00</time><span id="tally">Замеры 0 / 3</span></div>
       <div class="walk-bottom">
         <div class="steer">
           <div class="moves">
@@ -82,16 +89,17 @@
           </div>
           <p class="hint">Листайте, чтобы идти. Тяните в сторону, чтобы осмотреться.</p>
         </div>
-        <button id="finish">Завершить</button>
+        <span class="exit-hint">Листайте к просвету ↓</span>
       </div>
     </div>
     <div class="passage" hidden tabindex="-1">
+      <span class="through">Листайте, чтобы пройти сквозь стену ↓</span>
       <div class="outside" hidden>
         <small>По другую сторону стены</small>
-        <h2>Глазами стены</h2>
+        <h2>Снова своими глазами</h2>
         <p></p>
       </div>
-      <button id="showReport">К отчёту</button>
+      <button id="showReport">Открыть отчёт</button>
     </div>
     <div class="result" tabindex="-1" hidden>
       <div class="finding">

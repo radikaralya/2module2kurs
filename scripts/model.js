@@ -260,8 +260,8 @@ export function run(progress,mouse,reduce,shop=false,host=null){
   fog.density=.044*(1-narrow);scene.fog=shop?null:fog
   const pulse=(ms-(progress[2]||-9999))/1650
   sparks.forEach(([curve,dot],i)=>{
-   const fired=pulse>=0&&pulse<=1
-   const u=fired?t+.33*(1-pulse)+i*.00055:(reduce?i*.039:(i*.137+ms*.000115*(n>.5?1:-1)+10000)%1)
+   const fired=!reduce&&pulse>=0&&pulse<=1
+   const u=fired?t+Math.min(.33,.98-t)*(1-pulse)+i*.00035:(reduce?i*.039:(i*.137+ms*.000115*(n>.5?1:-1)+10000)%1)
    dot.position.copy(curve.getPoint(Math.min(1,u)))
    dot.visible=.12-dot.position.z<front.value-.3
    dot.scale.setScalar(fired?2.55:1)

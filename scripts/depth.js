@@ -9,7 +9,8 @@ function createWalk(story, stage, scanner, reduced) {
   const copy = box.querySelector('.walk-copy p');
   const hint = box.querySelector('.hint');
   const clock = box.querySelector('time');
-  const finish = document.querySelector('#finish');
+  const through = passage.querySelector('.through');
+  const reportButton = passage.querySelector('#showReport');
   const back = box.querySelector('[data-dir="-1"]');
   const forward = box.querySelector('[data-dir="1"]');
   const entrance = document.querySelector('#terms');
@@ -17,14 +18,17 @@ function createWalk(story, stage, scanner, reduced) {
   const limit = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
   const camera = {distance: 0, yaw: 0, pitch: 0, side: 0, entry: 0, exit: 0};
   const aim = {...camera};
-  const pages = () => Math.max(1, story.offsetHeight - stage.offsetHeight - entrance.offsetTop);
+  // Keep the original three screens of measurements. The rest of the
+  // document is the path through the slit, including on mobile Safari.
+  const pages = () => stage.offsetHeight * 3;
+  const beyond = () => Math.max(1,story.offsetHeight - innerHeight - entrance.offsetTop - pages());
   let lastPaint=-100, frame = 0, previous = 0, elapsed = 0, timeLeft = 60;
   let active = false, running = false, complete = false;
-  let crossing = false, flight = 0, atEnd = false;
+  let crossing = false;
   let zone = -1, hold = null, drag = null, furthest = 0, render, preparing;
 
   function prepareScene() {
-    preparing = import('./concrete.js?v=19').then(module => module.buildWall(canvas, reduced,sites,project))
+    preparing = import('./concrete.js?v=20').then(module => module.buildWall(canvas, reduced,sites,project))
       .catch(error => {
         console.warn('Упрощённое отображение бетона', error);
         const flat = document.createElement('canvas');
@@ -101,7 +105,7 @@ function createWalk(story, stage, scanner, reduced) {
     b.style.setProperty('--spacing',[13,7,3][i]+'px');
     setLabel(i);
     b.onclick=()=>{
-      if(!running)return;
+      if(!running || crossing || !timeLeft)return;
       if(site.outside){
         aim.yaw=aim.pitch=aim.side=0;
         go([0,.36,1][i]);
@@ -120,7 +124,7 @@ function createWalk(story, stage, scanner, reduced) {
   });
   function project(i,x,y,gap,visible){
     const b=sites[i].button;
-    const show=running && i===zone;
+    const show=running && !crossing && timeLeft>0 && i===zone;
     if(b.hidden === show) b.hidden = !show;
     if(!show)return;
     const w=box.clientWidth,h=box.clientHeight;
@@ -140,15 +144,18 @@ function createWalk(story, stage, scanner, reduced) {
     const next=position<.14?0:position<.50?1:2;
     if(next===zone)return;
     zone=next;
+    if(!timeLeft){
+      describe('Минута прошла','Замеры закончены. Листайте дальше, чтобы выйти на улицу и открыть отчёт.');
+      return;
+    }
     const s=sites[next];
     const instructions=[
-      'Сравните сжатие бетона в трёх точках. Через минуту вы выйдете наружу. Точки можно пропускать.',
+      'Сравните сжатие бетона в трёх точках. На замеры есть минута. Точки можно пропускать.',
       'Здесь на плиту давит опора. Нажмите на круг и сравните сжатие с основанием.',
       'Измерьте сжатие на стыке. Через щель между плитами можно пройти наружу.'
     ];
     describe(s.name,readings.has(next)?s.note:instructions[next]);
     box.classList.toggle('at-seam',zone===2);
-    finish.textContent=zone===2?'Сквозь стену':'Выйти раньше';
   }
 
   function reset() {
@@ -156,7 +163,7 @@ function createWalk(story, stage, scanner, reduced) {
     elapsed = furthest = timeLeft = 0;
     zone = -1;
     running = complete = crossing = false;
-    flight = camera.exit = aim.exit = 0;
+    camera.exit = aim.exit = 0;
     passage.hidden = outside.hidden = true;
     stage.classList.remove('crossing');
     tally.textContent='Замеры 0 / 3';
@@ -201,31 +208,35 @@ function createWalk(story, stage, scanner, reduced) {
     plot.setAttribute('aria-label',showSeam?'Схема стены. Кругом отмечена область, где линии сходятся.':furthest>.32?'Промежутки между линиями сужаются.':'Участок с широкими промежутками между линиями.');
   }
 
-  // The trip through the joint and the report are two separate states.
-  function end() {
-    if(!running)return;
-    release();
-    running=false;
-    crossing=true;
-    flight=0;
-    stage.classList.add('crossing');
-    box.inert=true;
-    passage.hidden=false;
-    passage.querySelector('button').textContent='Пропустить пролёт';
-    passage.focus({preventScroll:true});
-    previous=performance.now();
-    outside.querySelector('p').textContent=readings.size
-      ? 'Пока вы измеряли сжатие бетона, стена смотрела вашими глазами. Теперь вы видите улицу с её стороны.'
-      : 'Пока вы шли сквозь бетон, стена смотрела вашими глазами. Теперь вы видите улицу с её стороны.';
-    requestFrame();
+  function setPassage(progress) {
+    const entering=progress>0;
+    if(entering!==crossing){
+      release();
+      crossing=entering;
+      stage.classList.toggle('crossing',crossing);
+      previous=performance.now();
+      if(crossing){
+        aim.yaw=aim.pitch=aim.side=0;
+        outside.querySelector('p').textContent=readings.size
+          ? 'Пока вы измеряли сжатие бетона, стена смотрела вашими глазами. Обмен закончился. Ваши замеры остались в отчёте.'
+          : 'Пока вы шли сквозь бетон, стена смотрела вашими глазами. Теперь вы снова видите улицу.';
+      }
+    }
+    const arrived=progress>=.92;
+    if(complete && !arrived){
+      complete=false;
+      stage.classList.remove('finished');
+      report.hidden=true;
+    }
+    passage.hidden=complete || !crossing;
+    outside.hidden=reportButton.hidden=!arrived;
+    through.hidden=arrived;
   }
 
   function showReport() {
-    if(!crossing)return;
-    crossing=false;
+    if(!crossing || outside.hidden)return;
     complete=true;
     passage.hidden=true;
-    stage.classList.remove('crossing');
     const text=report.querySelector('.finding p');
     const measured=sites.filter((_,i)=>readings.has(i));
     const strongest=measured.at(-1);
@@ -244,8 +255,7 @@ function createWalk(story, stage, scanner, reduced) {
     section();
     report.focus({preventScroll:true});
   }
-  finish.onclick = end;
-  passage.querySelector('button').onclick=showReport;
+  reportButton.onclick=showReport;
   report.querySelector('#repeat').onclick = () => {
     reset();
     camera.distance = aim.distance = 0;
@@ -258,7 +268,9 @@ function createWalk(story, stage, scanner, reduced) {
     if (v>5.9 && !preparing) prepareScene();
     active = v>10.7;
     aim.entry = limit((v-10.72)/1.68);
-    const travelled = limit((window.scrollY - entrance.offsetTop)/pages());
+    const offset=window.scrollY-entrance.offsetTop;
+    const travelled=limit(offset/pages());
+    aim.exit=limit((offset-pages())/beyond());
     if (!drag && travelled > aim.distance && travelled > .5) {
       // Reorient gently while moving forward after looking away from the seam.
       const backToPath = Math.exp(-7*(travelled-aim.distance));
@@ -267,18 +279,18 @@ function createWalk(story, stage, scanner, reduced) {
     }
     aim.distance = travelled;
     if (v < 12.02 && (running || complete || crossing)) reset();
-    if (crossing) {box.inert=true;requestFrame();return;}
-    if (complete) {
-      box.inert = true;
-      return;
-    }
+
     if (v>=12.29 && !running) {
       running = true;
       previous = performance.now();
       timeLeft = 60;
       readZone(aim.distance);
     }
-    box.inert = !running || v < 12.06;
+    if(running){
+      setPassage(aim.exit);
+      if(complete)return;
+    }
+    box.inert = !running || crossing || v < 12.06;
     if (!active) {
       camera.entry = camera.distance = 0;
       return;
@@ -297,29 +309,19 @@ function createWalk(story, stage, scanner, reduced) {
     const passed = Math.max(0, (now - previous) / 1000);
     const dt = Math.min(passed, .07);
     previous = now;
-    if(crossing){
-      flight=reduced?1:Math.min(1,flight+passed/4.2);
-      const ease=t=>t*t*(3-2*t);
-      const approach=ease(limit(flight/.5));
-      const travel=ease(limit((flight-.42)/.58));
-      const view={entry:1,distance:camera.distance+(1-camera.distance)*approach,
-        yaw:camera.yaw*(1-approach),pitch:camera.pitch*(1-approach),side:camera.side*(1-approach),exit:travel};
-      render?.(view,now);
-      if(flight>=.86 && outside.hidden){
-        outside.hidden=false;
-        passage.querySelector('button').textContent='К отчёту';
-      }
-      if(flight<1)requestFrame();
-      return;
-    }
-    if (running && render) {
+    if(running && render && timeLeft && !crossing){
       elapsed += passed;
       const seconds = Math.max(0,Math.ceil(60-elapsed));
-      if (timeLeft !== seconds) {
-        timeLeft = seconds;
-        clock.textContent = seconds === 60 ? '1:00' : '0:' + String(seconds).padStart(2,'0');
+      if(timeLeft!==seconds){
+        timeLeft=seconds;
+        clock.textContent='0:'+String(seconds).padStart(2,'0');
+        if(!seconds){
+          zone=-1;
+          sites.forEach(({button})=>{button.hidden=true;});
+        }
       }
-      if (!seconds) return end();
+    }
+    if(running && render && !crossing){
       const direction = (hold && now-hold.since>220 ? hold.direction : 0) + Number(pressed.has('KeyW') || pressed.has('ArrowUp')) - Number(pressed.has('KeyS') || pressed.has('ArrowDown'));
       if (direction && !box.inert) go(aim.distance + dt * direction * .19);
       const side = Number(pressed.has('KeyD')) - Number(pressed.has('KeyA'));
@@ -328,30 +330,25 @@ function createWalk(story, stage, scanner, reduced) {
       aim.yaw = limit(aim.yaw + turn*dt, -1.12,1.12);
       hint.classList.toggle('quiet',aim.distance>.045);
       back.disabled = aim.distance<.001;
-      const reached=aim.distance>.998 && camera.distance>.97;
-      if(reached!==atEnd){
-        atEnd=reached;
-        forward.innerHTML=reached?'Выйти ↑':'<span aria-hidden="true">↑</span> Вперёд';
-      }
+      forward.disabled=aim.distance>.999;
     }
     for (const key of Object.keys(camera)) {
       camera[key] += (aim[key]-camera[key])*(reduced ? 1 : 1-Math.exp(-dt*(key==='distance'?10:15)));
     }
-    if (running && render) {
+    if (running && render && !crossing) {
       furthest = Math.max(furthest,camera.distance);
       readZone(camera.distance);
     }
     const moving=Object.keys(aim).some(k=>Math.abs(camera[k]-aim[k])>.0001);
-    if(moving || reduced || now-lastPaint>40){
+    if(crossing || moving || reduced || now-lastPaint>40){
       render?.(camera,now);
       lastPaint=now;
     }
-    if (running || !reduced) requestFrame();
+    if ((!crossing && (running || !reduced)) || moving) requestFrame();
   }
 
   for (const button of box.querySelectorAll('[data-dir]')) {
     button.onpointerdown = e => {
-      if(button===forward && atEnd)return end();
       button.setPointerCapture(e.pointerId);
       hold = {since:performance.now(),direction:Number(button.dataset.dir),start:aim.distance};
     };
@@ -362,7 +359,6 @@ function createWalk(story, stage, scanner, reduced) {
     button.onlostpointercapture = () => {hold=null;};
     button.onclick = e => {
       if(e.detail)return;
-      if(button===forward && atEnd)return end();
       go(aim.distance+Number(button.dataset.dir)*.14);
     };
   }
@@ -379,14 +375,20 @@ function createWalk(story, stage, scanner, reduced) {
   box.onlostpointercapture = () => {drag=null;};
   box.ondblclick = e => {if(!e.target.closest('button')) aim.side=aim.yaw=aim.pitch=0;};
   document.addEventListener('keydown',e => {
-    if(crossing && e.key==='Escape')return showReport();
+    if(running && !complete && !e.altKey && !e.ctrlKey && !e.metaKey &&
+       !document.querySelector('header.open') && (crossing || aim.distance>=.999)){
+      const sign=['KeyW','ArrowUp'].includes(e.code)?1:['KeyS','ArrowDown'].includes(e.code)?-1:0;
+      if(sign){
+        e.preventDefault();
+        window.scrollBy(0,sign*stage.offsetHeight*.095);
+        return;
+      }
+    }
     if (!running || box.inert || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('header.open')) return;
-    if (e.key==='Escape') return end();
     if (!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','KeyA','KeyD'].includes(e.code)) return;
     if (e.code==='ArrowDown' && aim.distance===0) {e.preventDefault();return;}
     e.preventDefault();
     if (!e.repeat) {
-      if(atEnd && ['KeyW','ArrowUp'].includes(e.code))return end();
       if (['KeyW','ArrowUp','KeyS','ArrowDown'].includes(e.code)) go(aim.distance+(['KeyW','ArrowUp'].includes(e.code)?.065:-.065));
       if (e.code==='ArrowRight'||e.code==='ArrowLeft') aim.yaw=limit(aim.yaw+(e.code==='ArrowRight'?.09:-.09),-1.12,1.12);
       if (e.code==='KeyA'||e.code==='KeyD') aim.side=limit(aim.side+(e.code==='KeyD'?.14:-.14),-1,1);
@@ -396,7 +398,7 @@ function createWalk(story, stage, scanner, reduced) {
   document.addEventListener('keyup', e => pressed.delete(e.code));
   window.addEventListener('blur',release);
   document.querySelector('a[href="#terms"]').addEventListener('click',()=>{
-    if(complete || crossing) report.querySelector('#repeat').click();
+    if(complete || crossing || !timeLeft) report.querySelector('#repeat').click();
   });
   document.addEventListener('visibilitychange',() => {
     release();

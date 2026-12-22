@@ -80,6 +80,7 @@ function createScanner(reduced) {
     }
     if (Number(canvas.style.opacity) > .85) {
       stats.seen = true;
+      stats.level = distance < .52 ? 2 : distance < 1 ? 1 : 0;
       if (distance < .52) stats.compressed = true;
     }
     ctx.clearRect(0, 0, width, height);
