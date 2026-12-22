@@ -67,10 +67,46 @@
 @media(max-width:370px){.moves{gap:9px}.moves button,#finish{font-size:14px}.at-seam #finish{padding:12px 5px}.walk-bottom{gap:6px}.offer .buy{padding:13px}}
 @media(max-height:620px) and (orientation:portrait){.offer p{display:none}}
 .probes{position:absolute;inset:0;pointer-events:none}
-.walk .probe{position:absolute;left:0;top:0;width:104px;height:76px;margin:-28px 0 0 -52px;padding:0;display:grid;place-items:center;align-content:space-between;font:14px G;text-shadow:0 1px 4px #000,0 0 8px #000;white-space:nowrap;pointer-events:auto}
-.probe:before{content:"";width:48px;height:48px;border-radius:50%;border:1px solid #fff;background:radial-gradient(circle,#fff 3px,#0009 4px,transparent 65%);box-shadow:0 0 0 6px #ffffff30,0 0 0 7px #0006;transition:box-shadow .3s}
+.walk .probe{position:absolute;left:0;top:0;padding:0;font:14px G;text-shadow:0 1px 4px #000,0 0 8px #000;white-space:nowrap;pointer-events:auto}
+.probe:before{content:"";border-radius:50%;border:1px solid #fff;background:radial-gradient(circle,#fff 3px,#0009 4px,transparent 65%);box-shadow:0 0 0 6px #ffffff30,0 0 0 7px #0006;transition:box-shadow .3s}
 .probe:hover:before,.sampled:before{box-shadow:0 0 0 4px #fff,0 0 24px #fff9}
 .walk-bottom{position:relative}
 .finding #sectionView{mask-image:none}
-@media(max-height:520px){.walk .probe{height:52px;font-size:12px;margin-top:-17px}.probe:before{width:32px;height:32px}.walk .walk-copy p{margin:2px 0;font-size:13px}.walk-bottom .hint{display:none}}
+@media(max-height:520px){.walk .walk-copy p{margin:2px 0;font-size:13px}.walk-bottom .hint{display:none}}
 .walk .probe.orient:before{content:'↺';display:grid;place-items:center;background:#000a;font-size:24px}
+
+/* Keep the reading attached to the projected sampling point. */
+.countdown{position:absolute;right:var(--edge);top:15svh;text-align:right;font:13px/1.5 M;color:#eee}
+.walk .countdown time{position:static;display:block;color:white;margin:3px 0}
+.walk-copy{max-width:65%}
+.walk .probe{width:50px;height:50px;margin:-25px;border-radius:50%;display:grid;place-items:center}
+.walk .probe:hover{opacity:1}
+.walk .probe:before{box-sizing:border-box;position:absolute;inset:0;width:100%;height:100%}
+.probe span{position:absolute;top:calc(100% + 13px);left:calc(50% + var(--offset));transform:translateX(-50%);padding:6px 11px;background:#060606de;color:white;font:500 16px/1.25 G}
+.probe.above span{top:auto;bottom:calc(100% + 13px)}
+.walk .sampled:not(.orient):before{background:repeating-linear-gradient(90deg,white 0 1px,transparent 1px var(--spacing)),#060606da;box-shadow:0 0 18px #fffa}
+.sampled:not(.orient) span{background:#f6f6f4;color:#090909;text-shadow:none}
+.crossing .walk{visibility:hidden!important}
+.stage .passage{display:flex;flex-direction:column;justify-content:end;align-items:start;padding:0 var(--edge) 8svh;opacity:1;outline:none;background:linear-gradient(transparent 38%,#000d)}
+.outside{animation:emerge .8s var(--ease) both;text-shadow:0 2px 9px #000b}
+.outside small{color:white}
+.passage #showReport{background:white;color:#080808;padding:14px 26px;margin-top:12px}
+.passage:has(.outside[hidden]) #showReport{color:white;background:#0009}
+@media(max-width:850px) and (orientation:portrait){
+ .countdown{top:12svh;font-size:11px}
+ .walk-copy{max-width:71%}
+ .walk .walk-copy p{font-size:clamp(14px,1.95svh,16px)}
+ .walk-bottom{gap:7px}
+ .moves button,#finish{font-size:clamp(13px,4vw,15px)}
+ .moves{gap:10px}
+ .at-seam #finish{padding:12px 9px}
+}
+@media(max-height:650px) and (orientation:landscape){
+ .countdown{top:70px;font-size:11px}
+ .walk .probe{height:36px;width:36px;margin:-18px}
+ .probe span{font-size:13px}
+ .stage .passage{padding-bottom:4svh}
+ .outside p{margin:4px 0;font-size:14px}
+}
+.probe em{display:block;font:400 13px/1.35 G;margin-top:3px}
+@media(max-height:500px){.probe em{display:none}}

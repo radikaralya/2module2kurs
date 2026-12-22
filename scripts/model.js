@@ -98,7 +98,7 @@ export function run(progress,mouse,reduce,shop=false,host=null){
  const cap=mesh(dome,new T.SphereGeometry(.97,80,40,0,2*pi,0,pi/2),glass,0,0,.25)
  cap.rotation.x=pi/2;cap.scale.y=.58
  ring(dome,.96,.019,.25,white)
- const branches=[],rootMat=new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.58})
+ const tips=[],branches=[],rootMat=new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.58})
  for(let i=0;i<6;i++){
   const a=i*pi/3,x=.39*Math.cos(a),y=.35*Math.sin(a)
   stud(tree,x,y,.015,.091,.2,silver);stud(tree,x,y,.13,.076,.038)
@@ -106,6 +106,7 @@ export function run(progress,mouse,reduce,shop=false,host=null){
    let ang=a+(Math.floor(k/12)-1.5)*.51+.067*Math.sin(k*57.17),r=.57+.31*Math.sin(k*123)**2
    const c=new T.CubicBezierCurve3(new V(x+.035*Math.cos(k),y+.034*Math.sin(k),.13),new V(x,y,.48+.12*Math.sin(k*3)**2),new V(.68*Math.cos(ang),.68*Math.sin(ang),.74),new V(r*Math.cos(ang),r*Math.sin(ang),.12))
    const pts=c.getPoints(20)
+   tips.push(pts[20])
    for(let l=0;l<20;l++)branches.push(pts[l],pts[l+1])
   }
  }
@@ -162,9 +163,23 @@ export function run(progress,mouse,reduce,shop=false,host=null){
   }
  }
  const axis=t=>new V(1.38*Math.sin(t*14)*t,1.65*Math.sin(t*19)*t,-.35-52*t)
- const sparks=[]
+ const sparks=[],tubes=[]
+ // The first ring of each long strand starts at a short fibre tip.
+ // Reveal only the leading part of each tube during disassembly.
+ const front={value:0}
  const filament=silver.clone()
  const wire=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.29})
+ filament.transparent=true
+ for(const material of [wire,filament]){
+  material.depthWrite=false
+  material.onBeforeCompile=shader=>{
+   shader.uniforms.front=front
+   shader.vertexShader='varying float depthAlong;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\n depthAlong=.12-position.z;')
+   shader.fragmentShader='varying float depthAlong; uniform float front;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
+    'diffuseColor.a*=1.-smoothstep(front-.42,front,depthAlong);\n#include <opaque_fragment>')
+  }
+ }
  const bead=new T.SphereGeometry(.031,8,6),light=new T.MeshBasicMaterial()
  if(!shop)for(let i=0;i<(small?78:128);i++){
   const pts=Array.from({length:112},(_,j)=>{
@@ -172,8 +187,12 @@ export function run(progress,mouse,reduce,shop=false,host=null){
    let r=(.44+i%15*.039+.115*Math.sin(t*31+i)+.052*Math.cos(t*95+i))*(.8+1.12*Math.min(1,6*t))+Math.max(0,t-.76)*29
    return v.add(new V(r*Math.cos(a),r*Math.sin(a),0))
   })
+  const tip=tips[i*47%tips.length]
+  for(let j=0;j<4;j++)pts[j].lerp(tip,(1-j/4)**2)
   let c=new T.CatmullRomCurve3(pts)
-  mesh(bundle,new T.TubeGeometry(c,165,.003+.002*(i%5),5,false),i%4?wire:filament)
+  const geo=new T.TubeGeometry(c,165,.003+.002*(i%5),5,false)
+  tubes.push(geo)
+  mesh(bundle,geo,i%4?wire:filament)
   if(i%3===0)sparks.push([c,mesh(bundle,bead,light)])
  }
  const panel=host||document.querySelector("#optics")
@@ -219,7 +238,13 @@ export function run(progress,mouse,reduce,shop=false,host=null){
   tree.scale.setScalar(1+step(.71,.91)*.85)
   tree.visible=p<.94
   rootMat.opacity=.46*(1-step(.83,.94))
-  bundle.visible=!shop&&p>.60
+  bundle.visible=!shop&&p>.50
+  if(bundle.visible){
+   front.value=5*step(.50,.73)+49*step(.67,.92)
+   bundle.position.z=tree.position.z*(1-open)
+   bundle.scale.setScalar(1+(tree.scale.x-1)*(1-open))
+   for(const geo of tubes)geo.setDrawRange(0,30*Math.min(165,Math.ceil(front.value*4)+12))
+  }
   const t=.95*n,origin=axis(t),aspect=w/h
   weight.value=extended?0:(source.image?1:0)*.97*(1-step(.01,.32))*(1-landing)*Math.pow(Math.max(0,Math.cos(shop?cx:cx*.4)),5)
   const narrow=1-step(.18,.69)
@@ -238,6 +263,7 @@ export function run(progress,mouse,reduce,shop=false,host=null){
    const fired=pulse>=0&&pulse<=1
    const u=fired?t+.33*(1-pulse)+i*.00055:(reduce?i*.039:(i*.137+ms*.000115*(n>.5?1:-1)+10000)%1)
    dot.position.copy(curve.getPoint(Math.min(1,u)))
+   dot.visible=.12-dot.position.z<front.value-.3
    dot.scale.setScalar(fired?2.55:1)
   })
   renderer.render(scene,cam)

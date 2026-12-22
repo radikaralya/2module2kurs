@@ -83,8 +83,18 @@ document.addEventListener('pointerover',decode);document.addEventListener('focus
 const guide=document.querySelector('.guide')
 if(guide){
  const diagram=guide.querySelector('.diagram')
+ // Leave room for both ends of the wave and for the illuminated pulse.
+ const lines=Array.from({length:43},(_,j)=>{
+  const t=(j-21)/21, x=200+t*159, edge=13+41*t*t
+  const path='M'+x+' '+edge+' C'+x+' 116 '+(200+t*12)+' 133 '+(200+t*12)+' 200 S'+x+' 282 '+x+' '+(400-edge)
+  return '<path pathLength="100" d="'+path+'"/>'
+ }).join('')
  const show=i=>{
-  diagram.innerHTML=['<img src="images/lens.webp" alt="Опоры линзы">','<svg viewBox="0 0 400 400">'+Array.from({length:51},(_,j)=>'<path d="M'+j*8+' 0 Q360 165 '+(155+j*1.9)+' 200 T'+j*8+' 400"/>').join('')+'</svg>','<div class="retina"></div>'][i]
+  diagram.innerHTML=[
+   '<img src="images/lens.webp" alt=""><div class="sweep"></div>',
+   '<svg viewBox="0 0 400 400" fill="none" stroke="white"><g opacity=".36">'+lines+'</g><g class="wave">'+lines+'</g><circle cx="200" cy="200" r="34" stroke-opacity=".7"/></svg>',
+   '<div class="retina"></div>'
+  ][i]
   if(!quiet.matches)diagram.animate([{opacity:0,scale:'.9'},{opacity:1,scale:'1'}],{duration:700})
  }
  show(0)
@@ -96,7 +106,15 @@ if(guide){
    const close=el.open
    const start=el.offsetHeight
    el.open=true
-   if(!close)show(i)
+   if(!close){
+    for(const other of guide.querySelectorAll('details'))if(other!==el)other.open=false
+    show(i)
+   }
+   else {
+    const others=[...guide.querySelectorAll('details')]
+    const current=others.findIndex(item=>item!==el&&item.open)
+    show(Math.max(0,current))
+   }
    const end=close?summary.offsetHeight:el.offsetHeight
    el.busy=true
    el.animate([{height:start+'px'},{height:end+'px'}],{duration:quiet.matches?0:450,easing:'cubic-bezier(.22,.7,.25,1)'}).onfinish=()=>{el.open=!close;el.busy=false}

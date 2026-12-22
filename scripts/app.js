@@ -21,7 +21,7 @@ const messages=[
  ['Зрительный нерв','Сигнал идёт по волокнам к глазу.'],
  ['Входящий сигнал','Чем сильнее сжатие, тем плотнее линии.'],
  ['Обратный сигнал','Стена получает ваш взгляд.'],
- ['Минута обмена','У каждого здания свой взгляд. Какой вы откроете следующим?']
+ ['Минута обмена','Внутри стены сравните сжатие бетона в трёх точках. Через минуту связь прервётся.']
 ]
 const scanner = createScanner(reduced)
 const wall = createWalk(story, stage, scanner.stats, reduced)
@@ -32,11 +32,23 @@ stage.onpointermove=e=>{mouse[0]=e.clientX/innerWidth-.5;mouse[1]=e.clientY/inne
   $('.scope').style.translate = (-mouse[0]*21)+'px '+(-mouse[1]*18)+'px'
  }
 }
-$('#pulse').onclick=()=>{
+const pulse=$('#pulse')
+let sending=false
+pulse.onclick=()=>{
+ if(sending)return
+ sending=true
  progress[2]=performance.now()
- $('#pulse').textContent='Импульс идёт по нерву'
- clearTimeout(window.reply)
- window.reply=setTimeout(()=>{$('#pulse').textContent='Повторить импульс'},1650)
+ pulse.textContent='Сигнал идёт от стены к глазу'
+ const here=scrollY
+ setTimeout(()=>{
+  sending=false
+  pulse.textContent='Пройти по нерву в стену ↓'
+  // Don't pull a reader back after they scrolled or used the menu.
+  if(Math.abs(scrollY-here)>8||document.hidden||$('header.open'))return
+  const target=$('#terms')
+  if(window.glide)glide.scrollTo(target,{duration:2.4,easing:t=>t*t*(3-2*t)})
+  else target.scrollIntoView()
+ },reduced?0:1650)
 }
 const revealGroups=['.survey','.parts','.axon']
 function lift(nodes){
@@ -92,7 +104,7 @@ function advance(){
  const i=Math.min(3,Math.floor(progress[1]*4.7))
  if(i!==packet){
   packet=i
-  $('.trace small').textContent=['Линза → Глаз','Стена → Человек','Человек → Стена','Разрыв связи'][i]
+  $('.trace small').textContent=['Линза → Глаз','Стена → Человек','Человек → Стена','Вход в бетон'][i]
   $('.trace h2').textContent=messages[i][0];$('.trace p').textContent=messages[i][1]
   const wave=$('.trace path')
   wave.setAttribute('d',Array.from({length:301},(_,x)=>(x?'L':'M')+x+' '+(22+Math.sin(x*.45+i)*Math.cos(.05*x)*Math.exp(-((x-55-i*56)**2)/2100)*21)).join(''))
@@ -103,6 +115,6 @@ function advance(){
  }
 }
 addEventListener('scroll',advance,{passive:true});addEventListener('resize',advance);addEventListener('pageshow',advance);advance()
-function loadLens(){return import('./model.js?v=18').then(m=>m.run(progress,mouse,reduced)).catch(console.warn)}
+function loadLens(){return import('./model.js?v=19').then(m=>m.run(progress,mouse,reduced)).catch(console.warn)}
 if(location.hash || scrollY) loadLens()
 else (window.requestIdleCallback || (fn=>setTimeout(fn,240)))(loadLens,{timeout:850})

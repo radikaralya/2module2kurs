@@ -11,9 +11,18 @@
 .guide .back:hover{transform:translateY(-3px)}
 .diagram{position:absolute;right:var(--edge);top:20%;width:43%;height:60svh;display:grid;place-items:center;pointer-events:none;isolation:isolate}
 .diagram img,.diagram svg{width:100%;height:100%;object-fit:contain;position:absolute}
-.diagram path{fill:none;stroke:white;stroke-width:.7;stroke-dasharray:95 8;animation:flow 4s infinite linear}
-@keyframes flow{to{stroke-dashoffset:-206}}
-.retina{width:75%;aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle at 43% 48%,transparent 0 8px,#fff9 9px,transparent 10px);animation:turn 14s linear infinite}
+.diagram svg{mask-image:linear-gradient(transparent,black 21% 79%,transparent)}
+.diagram path{stroke-width:.85}
+.diagram .wave{stroke-dasharray:15 100;animation:flow 3.2s ease-in-out infinite}
+.diagram .wave path{stroke-width:1.55}
+.diagram circle{transform-origin:center;animation:echo 3.2s ease-out infinite}
+@keyframes flow{from{stroke-dashoffset:15}to{stroke-dashoffset:-100}}
+@keyframes echo{0%,44%{scale:1;opacity:.4}53%{opacity:1}90%,100%{scale:2;opacity:0}}
+.sweep{position:absolute;inset:15% 12%;background:linear-gradient(transparent 48%,#fffa 50%,transparent 51%) center/100% 20% no-repeat;mask-image:linear-gradient(90deg,transparent,black 22% 78%,transparent);animation:scan 4s ease-in-out infinite alternate}
+@keyframes scan{from{background-position:center 0}to{background-position:center 100%}}
+.retina{position:relative;width:min(78%,48svh);aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle at 43% 48%,transparent 0 8px,#fff9 9px,transparent 10px);animation:turn 14s linear infinite}
+.retina:after{content:'';position:absolute;inset:30%;border-radius:50%;background:#070707;box-shadow:0 0 0 1px white,0 0 24px #fff5;animation:iris 4s ease-in-out infinite alternate}
+@keyframes iris{from{scale:.54}to{scale:1.25}}
 @media(max-width:850px){
   .guide{padding-block:70px 26px;display:flex;flex-direction:column;align-items:stretch}
   .guide h1{order:-1;font-size:min(12vw,9svh);margin:0}

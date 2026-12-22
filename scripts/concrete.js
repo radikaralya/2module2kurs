@@ -114,7 +114,7 @@ export function buildWall(canvas,reduced,sites,project) {
     list.forEach((obj,i)=>mesh.setMatrixAt(i,obj.matrix));
     scene.add(mesh);
   }
-  for (let i=-5;i<18;i++) {
+  for (let i=-5;i<=8;i++) {
     const d = i*2.35;
     const x = axis(d);
     for(const side of [-1,1]) {
@@ -156,12 +156,60 @@ export function buildWall(canvas,reduced,sites,project) {
   }
   // Strongest compression, at the narrow gap between the opposing concrete plates.
   for(const sign of [-1,1]){
-    piece(plates,0,1.52+sign*1.63,18.62,2.22,2.94,1.17,1.3,0,.03,sign*.028);
+    piece(plates,0,1.52+sign*1.63,18.62,6.4,2.94,1.17,1.3,0,.03,sign*.028);
     for(let i=0;i<80;i++) {
       const r=random()*.11+.022;
-      piece(chips,random()*2.29-1.14,1.52+sign*(.19+random()*.33),17.99,r,r*.75,r*.85,.95,random(),random(),random());
+      piece(chips,random()*5.8-2.9,1.52+sign*(.19+random()*.33),17.99,r,r*.75,r*.85,.95,random(),random(),random());
     }
   }
+  // Beyond the joint the two faces frame a sunlit street. Keep the same
+  // world coordinates, concrete grain and camera through the whole crossing.
+  const street=[];
+  piece(street,0,-.25,44,78,.48,49,.92);
+  for(let i=0;i<14;i++)piece(street,0,.002,26+i*3,.095,.01,1.3,1.75);
+  for(const sign of [-1,1]){
+    piece(street,sign*5.6,.02,43,3.8,.18,47,1.05);
+    for(let i=0;i<5;i++){
+      const d=26+i*9, floors=3+Math.floor(random()*6);
+      const x=sign*(6.1+random()*2);
+      piece(street,x+sign*3,floors*1.23,d,6,floors*2.46,8.35,.76);
+      for(let j=0;j<floors;j++){
+        const y=j*2.46;
+        piece(street,x-sign*.45,y+.15,d,1.45,.29,8.55,1.2);
+        piece(street,x-sign*.05,y+1.29,d,.14,1.78,7.9,.12);
+        for(let k=-2;k<=2;k++)
+          piece(street,x-sign*.32,y+1.24,d+k*1.95,.72,2.4,.15,1);
+      }
+    }
+    for(let i=0;i<6;i++){
+      const d=28+i*7;
+      piece(street,sign*3.94,1.77,d,.075,3.55,.075,.32);
+      piece(street,sign*3.48,3.54,d,1,.065,.065,.32);
+      piece(street,sign*3.09,3.5,d,.43,.09,.19,.68);
+    }
+  }
+  for(let i=-6;i<=6;i++){
+    const h=5+random()*16;
+    piece(street,i*5,h/2,67+random()*8,4.7,h,7,.55);
+  }
+  // Fade the far skyline into morning haze. Recessed windows stay dark.
+  const facade=cement.clone();
+  facade.uniforms=cement.uniforms;
+  facade.fragmentShader=cement.fragmentShader.replace('gl_FragColor=vec4(vec3(value),1.);', `
+    float tint=shade;
+    float sun=.65+.35*dot(n,normalize(vec3(-.6,.9,.45)));
+    float shadow=smoothstep(-.2,.2,pos.x+.32*pos.z+10.-pos.y*.85);
+    if(shade<.15){
+      vec2 pane=fract(pos.zy*vec2(1.02564,.813));
+      float frame=step(.96,pane.x)+step(.94,pane.y);
+      float glass=.09+.16*fract(sin(dot(floor(pos.zy*vec2(1.02564,.813)),vec2(28.1,14.4)))*389.);
+      tint=mix(glass+.18*shade,1.,min(1.,frame));
+    }
+    float v=(.23+.62*grain+.21*fines)*tint*sun*(.47+.53*shadow);
+    if(pos.y<.14) v*=.65+.35*smoothstep(0.,3.,5.-abs(pos.x));
+    gl_FragColor=vec4(vec3(mix(v,.9,smoothstep(6.,53.,eyeDist))),1.);
+  `);
+  batch(street,new T.BoxGeometry(),facade);
   batch(plates,new T.BoxGeometry(),cement);
   batch(chips,new T.IcosahedronGeometry(1,0),cement);
   batch(steel,new T.CylinderGeometry(1,1,1,6),cement);
@@ -270,6 +318,14 @@ export function buildWall(canvas,reduced,sites,project) {
     const bob=reduced?0:Math.sin(distance*3.45)*.025;
     camera.position.set(centre+pan,1.47+.16*lift+bob+1.05*(1-state.entry),-distance);
     camera.rotation.set(-.159+.122*lift-state.pitch,-Math.atan2(look,4.75)-state.yaw,0,'YXZ');
+    const exit=state.exit;
+    if(exit>0){
+      const align=T.MathUtils.smoothstep(exit,0,.24);
+      const rise=T.MathUtils.smoothstep(exit,.45,1);
+      camera.position.set(0,T.MathUtils.lerp(1.63+bob,1.52,align)+.23*rise,-15.65-exit*9.5);
+      camera.rotation.set(-.037*(1-align)+.17*rise,-.12*rise,0,'YXZ');
+    }
+    scene.background.setScalar(.52+.43*T.MathUtils.smoothstep(exit,.18,.52));
     renderer.render(scene,camera);
     sites.forEach(({d},i)=>{
       probe.set(axis(d),heightAt(d),-d).project(camera);
